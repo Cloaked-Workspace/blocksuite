@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Sixty files carry fork patches,
+The imported tree is no longer what gets built. Sixty-three files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`8bb25f757148059a72391d996391b22cce31f93c`. Three bound the polynomial regular
+`c0a60f32f80970dd7b5329ed0027bdca7cb38de8`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -57,13 +57,13 @@ drag-and-drop plugins so a consumer resolves a single drag-and-drop core; three
 backport AFFiNE's priority-queue fix, which landed after `v0.27.4` was tagged;
 thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
 move could have changed (one, `framework/std/package.json`, also carries the
-drag-and-drop pin); nine make the whiteboard usable with touch and Apple Pencil on
-iPad Safari, two of them new unit tests. The first four were carried onto
+drag-and-drop pin); twelve make the whiteboard and its toolbar menus usable with
+touch and Apple Pencil on iPad Safari, two of them new unit tests. The first four were carried onto
 `v0.27.4` without conflict, and the iPad patches were merged onto it without
 conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those ten commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those eleven commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -109,13 +109,23 @@ package and so changes every tarball. Two consecutive builds on macOS, Node
 22.23.1 and npm 10.9.8, inside the pin, produced it identically (2026-10-26),
 and Linux CI on #7 printed the same value.
 
-The current digest is
+Merging the iPad touch and render patches moved it to
 `1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df`, with SBOM
-SHA-256 `02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`,
-after merging the iPad touch and render patches onto `v0.27.4` (#8). That build
-ran in a fresh worktree with no `dist` or `tsconfig.tsbuildinfo`, so from clean,
-on macOS with Node 22.23.1 and npm 10.9.8, inside the pin; cross-platform
-agreement on the new value comes from the next CI run.
+SHA-256 `02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`. That
+build ran in a fresh worktree with no `dist` or `tsconfig.tsbuildinfo`, so from
+clean, on macOS with Node 22.23.1 and npm 10.9.8, inside the pin, and Linux CI
+on #8 printed the same value.
+
+The current digest is
+`6faa1eab96c9c3d06937423eaac671b808d3100db6a4a3e2357a13b313cb7392`, with SBOM
+SHA-256 `2a3d844f3d80b319dc99518d837a5a79bc3cc5e714221286fff3aa141e9eee21`,
+after the touch fix for the mind map and template menus (#8). Compared with the
+`1e033668…` artifacts, exactly three tarballs changed:
+`blocksuite-affine-gfx-mindmap`, `blocksuite-affine-gfx-template` and
+`blocksuite-affine-widget-edgeless-toolbar`, the three packages the patch
+touches. That build was incremental, on macOS with Node 22.23.1 and npm 10.9.8,
+inside the pin; cross-platform agreement on the new value comes from the next CI
+run.
 
 Every transformation count is unchanged from the table below, and the 70 tarballs
 total 5.3 MB. The name mapping is unchanged.

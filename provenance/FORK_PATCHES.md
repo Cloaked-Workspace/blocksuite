@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`8bb25f757148059a72391d996391b22cce31f93c`.
+`c0a60f32f80970dd7b5329ed0027bdca7cb38de8`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the ten commits listed here.
+verify `04453582…` against upstream, then review the eleven commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -194,6 +194,21 @@ everything invisible. Reproduced in Chromium with iPad Safari's user agent,
 `navigator.vendor` and touch points. Text wrapping differs because Safari
 measures a line slightly wider than the Chromium that sized the shape.
 
+## `9e48f4a59158ebadd72a1aa8e529eaa030b20ef2` — make the mind map and template menus work by touch
+
+Written directly on the `v0.27.4` import and confirmed on the iPad. Mouse input
+behaves exactly as before.
+
+| File | Change |
+|---|---|
+| `affine/widgets/edgeless-toolbar/src/draggable/draggable-element.controller.ts` | deliver the click a tap produces, which the prevented `touchstart` suppressed, so a tap on a toolbar pile opens its menu |
+| `affine/gfx/mindmap/src/toolbar/mindmap-menu.ts` | on a coarse pointer, name every item and insert a style, text or media in the view centre on tap (at 100% below 50% zoom); close the menu after a successful import |
+| `affine/gfx/template/src/toolbar/template-panel.ts` | on a coarse pointer, name every template and insert it on tap; say when no templates are available |
+
+The lab's own replacement menus hid mind map import; restoring the native menus
+and making them work by touch brought it back. BlockSuite ships no templates,
+so the panel stays empty until CW registers its own.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -208,7 +223,7 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 ## Upstream status
 
-The first five patches and the two iPad patches are candidates to propose upstream, which would remove the need to
+The first five patches and the three iPad patches are candidates to propose upstream, which would remove the need to
 carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
 AI-generated security reports, so any submission must be authored and verified
 by a maintainer of this fork.
