@@ -5,6 +5,6 @@
     "noEmit": true,
     "disableSourceOfProjectReferenceRedirect": true
   },
-  "include": ["main.ts", "monitor.ts"],
+  "include": ["env.d.ts", "main.ts", "monitor.ts"],
   "references": [{ "path": "../../blocksuite/affine/all" }]
 }

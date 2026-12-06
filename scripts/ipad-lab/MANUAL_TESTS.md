@@ -70,3 +70,21 @@ The lab now cancels touch events while three or more contacts are down
 confirms the cancellation and that two-finger touches stay untouched. Whether
 iPad Safari then suppresses its system gesture is unknown; physical
 verification is pending. The whiteboard itself uses no three-finger gesture.
+
+## 2026-11-14 — native mind map and template menus
+
+The tester could not find mind map import: the lab's **Infoga** panel had
+replaced BlockSuite's mind map menu, which holds the four styles and **Import**.
+Both **Infoga** and **Mallar** are removed; the native menus are back and made
+usable by touch in BlockSuite itself. In Chromium with a coarse touch pointer, a
+tap opens the mind map menu, inserts a style, text or media in the view centre,
+and **Import** reads an OPML file (`Lektion` / `Mål` / `Läxa`, Swedish characters
+intact). The template panel states that no templates are available.
+
+Confirmed on the iPad on 2026-12-06: the menu names every item, a tap inserts a
+style, and Import turned `fixtures/lektion.opml` into a mind map with all levels
+and Swedish characters intact, at a workable zoom. The template panel says no
+templates are available. The tester's screenshots showed the mind map menu
+still open after an import, under the template panel: a tap never switches to
+the empty tool that lets the button close its menu. The menu now closes itself
+after a successful import, and `verify:ipad` checks it.

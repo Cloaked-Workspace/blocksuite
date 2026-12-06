@@ -113,24 +113,27 @@ which system keyboard presentation appears. Verify that behavior on the iPad.
 The panel follows the actual toolbar height and visual viewport when the
 keyboard opens, including portrait layouts.
 
-### Named whiteboard menus
+### Whiteboard menus on touch
 
-Two ambiguous senior-tool pictures are replaced in this test host with
-**Infoga** and **Mallar**, using the toolbar's extension identifiers.
-**Infoga** offers named buttons for text, mind maps and media. A tap inserts in
-the viewport center without requiring a drag gesture. The shape picture keeps
-BlockSuite's native shape tool: a tap opens its menu of shape outlines and
-colours, and a tap or drag on the canvas places the shape there. A named
-**Former** panel was tried and removed after tester feedback: text-only choices
-at a fixed size and position were worse than the native picker. At overview zoom below 50%, insertion first returns to 100% so the
-new object is usable. Inserted objects use the existing model and undo history.
+The lab uses BlockSuite's own toolbar unchanged. Its own named panels
+(**Former**, then **Infoga** and **Mallar**) were tried and removed after tester
+feedback: text-only choices hid what the native menus offer, such as shape
+outlines, mind map styles and mind map import.
 
-The host reuses the upstream mind-map/text/media render helpers through a local
-source import, which should be reviewed when updating the imported source.
-It does not change the upstream toolbar implementation. The template catalog is
-empty in this lab; **Mallar** explains that instead of suggesting there are
-already loaded templates. A future provided catalog uses named template choices.
-Media still follows the lab's existing local blob limitations noted above.
+Instead, the fork patches BlockSuite so its menus work on a touch screen
+(`pointer: coarse`):
+
+- a tap on a toolbar pile opens its menu (a prevented `touchstart` used to
+  swallow the click);
+- the shape, mind map and template menus name every item and frame the chosen
+  one, since hover tooltips never appear;
+- a tap on a mind map style, text, media or template inserts it in the middle of
+  the view, first returning to 100% zoom below 50%; **Import** opens the file
+  picker for FreeMind (`.mm`) and OPML files;
+- a tap on the canvas places the chosen shape.
+
+BlockSuite ships no templates. The panel says "No templates available" until CW
+registers its own through `EdgelessTemplatePanel.templates.extend()`.
 
 ## Automated checks
 

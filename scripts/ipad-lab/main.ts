@@ -3,19 +3,13 @@ import { getInternalStoreExtensions } from '@blocksuite/affine/extensions/store'
 import { getInternalViewExtensions } from '@blocksuite/affine/extensions/view';
 import { StoreExtensionManager, ViewExtensionManager } from '@blocksuite/affine/ext-loader';
 import { BlockStdScope } from '@blocksuite/affine/std';
-import type { BlockComponent } from '@blocksuite/affine/std';
 import { GfxControllerIdentifier } from '@blocksuite/affine/std/gfx';
-import { CommunityCanvasTextFonts, EditPropsStore, FontConfigExtension } from '@blocksuite/affine/shared/services';
-import { DefaultTool } from '@blocksuite/affine/blocks/surface';
-import { Bound } from '@blocksuite/affine/global/gfx';
-import { createTemplateJob, EdgelessTemplatePanel, type Template } from '@blocksuite/affine-gfx-template';
-import { getMindmapRender, mediaRender, textRender } from '../../blocksuite/affine/gfx/mindmap/src/toolbar/basket-elements';
+import { CommunityCanvasTextFonts, FontConfigExtension } from '@blocksuite/affine/shared/services';
 import { Text } from '@blocksuite/affine/store';
 import { TestWorkspace } from '@blocksuite/affine/store/test';
 import { render } from 'lit';
 import * as Y from 'yjs';
 import './style.css';
-import { touchToolbar, type CanvasMenu } from './touch-toolbar';
 
 const params = new URLSearchParams(location.search);
 const token = params.get('token') ?? '';
@@ -42,7 +36,6 @@ let osVersion = localStorage.getItem('cw-ipad-os-version') ?? '';
 let lastTelemetry = 0;
 let lastTextBlockId: string | undefined;
 let writingMode: 'pen' | 'keyboard' | null = null;
-let closeCanvasMenu = () => {};
 const textInputs = { native: 0, editor: 0 };
 const textInputEvents = {
   native: { beforeinput: 0, input: 0 },
@@ -201,7 +194,6 @@ $('os-version').addEventListener('change', event => {
 });
 ($('os-version') as HTMLInputElement).value = osVersion;
 $('diagnostics-toggle').onclick = () => {
-  closeCanvasMenu();
   const panel = $('diagnostics');
   panel.hidden = !panel.hidden;
   $('diagnostics-toggle').setAttribute('aria-expanded', String(!panel.hidden));
@@ -341,7 +333,6 @@ async function start() {
   };
   $('handwriting-close').onclick = closeHandwriting;
   const openWriting = (input: 'pen' | 'keyboard') => {
-    closeCanvasMenu();
     if ($('handwriting-panel').hidden) {
       const previous = lastTextBlockId ?? targets.value;
       targets.replaceChildren();
@@ -404,94 +395,6 @@ async function start() {
     $('handwriting-status').textContent = 'Texten har lagts till. Du kan skriva nästa mening eller stänga panelen.';
   };
 
-  let menuJob = 0;
-  let feedbackTimer: ReturnType<typeof setTimeout>;
-  closeCanvasMenu = () => { menuJob++; $('canvas-tools-panel').hidden = true; };
-  $('canvas-tools-close').onclick = closeCanvasMenu;
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeCanvasMenu(); });
-  const feedback = (message: string) => {
-    clearTimeout(feedbackTimer);
-    $('canvas-feedback').textContent = message;
-    $('canvas-feedback').hidden = false;
-    feedbackTimer = setTimeout(() => { $('canvas-feedback').hidden = true; }, 6000);
-  };
-  async function showCanvasMenu(kind: CanvasMenu, block: BlockComponent) {
-    const job = ++menuJob;
-    closeHandwriting();
-    $('diagnostics').hidden = true;
-    $('diagnostics-toggle').setAttribute('aria-expanded', 'false');
-    const options = $('canvas-tools-options');
-    options.replaceChildren();
-    $('canvas-tools-heading').textContent = kind === 'insert' ? 'Infoga objekt' : 'Mallar';
-    $('canvas-tools-help').textContent = 'Tryck för att lägga till mitt i vyn. Du behöver inte dra ut någon ikon.';
-    $('canvas-tools-panel').hidden = false;
-    $('canvas-tools-heading').focus({ preventScroll: true });
-    const gfx = block.std.get(GfxControllerIdentifier);
-    function addChoice(label: string, action: (bound: Bound) => Promise<string | boolean | null> | string | boolean | null, keepEditing = false) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.textContent = label;
-      button.onclick = async () => {
-        closeCanvasMenu();
-        gfx.tool.setTool(DefaultTool);
-        // At overview zoom a normal new object would be tiny. Bring this explicit
-        // insertion to a usable zoom while preserving the viewport's center.
-        if (gfx.viewport.zoom < 0.5) gfx.viewport.setZoom(1, undefined, false);
-        const center = gfx.viewport.center;
-        const bound = new Bound(center.x - 260, center.y - 80, 520, 160);
-        store.captureSync();
-        try {
-          const id = await action(bound);
-          if (id && mode === 'edgeless') {
-            if (typeof id === 'string' && !keepEditing) gfx.selection.set({ elements: [id], editing: false });
-            feedback(`${label} har lagts till i mitten av vyn.`);
-          }
-          record('canvas-insert', { choice: label, inserted: Boolean(id) });
-        } catch (error) {
-          feedback('Objektet kunde inte läggas till. Försök igen.');
-          record('error', { message: String(error) });
-        } finally { store.captureSync(); }
-      };
-      options.append(button);
-    }
-    if (kind === 'insert') {
-      addChoice('Text', bound => textRender(bound, block), true);
-      addChoice('Tankekarta', bound => getMindmapRender(block.std.get(EditPropsStore).lastProps$.value.mindmap.style)(bound, block));
-      addChoice('Bild eller fil', bound => mediaRender(bound, block));
-    } else {
-      options.textContent = 'Läser mallar…';
-      try {
-        const categories = await EdgelessTemplatePanel.templates.categories();
-        const templates = (await Promise.all(categories.map(category => EdgelessTemplatePanel.templates.list(category)))).flat();
-        if (job !== menuJob) return;
-        options.replaceChildren();
-        if (!templates.length) {
-          const empty = document.createElement('p');
-          empty.textContent = 'Inga mallar är laddade i den här testvyn. Text, tankekarta och former finns i de andra menyerna.';
-          options.append(empty);
-        }
-        for (const template of templates) {
-          addChoice(template.name || 'Namnlös mall', async () => {
-            const copy = structuredClone(template) as Template;
-            const task = createTemplateJob(block.std, copy.type, gfx.viewport.center);
-            if (copy.assets) await Promise.all(Object.entries(copy.assets).map(async ([key, url]) => {
-              const response = await fetch(url);
-              if (!response.ok) throw new Error(`Template asset HTTP ${response.status}`);
-              task.job.assets.set(key, await response.blob());
-            }));
-            const inserted = await task.insertTemplate(copy.content);
-            if (!inserted) throw new Error('Template contained no insertable content');
-            if (copy.type === 'template') gfx.viewport.setViewportByBound(inserted, [40, 40, 40, 40], false);
-            return true;
-          });
-        }
-      } catch (error) {
-        if (job === menuJob) options.textContent = 'Mallar kunde inte läsas. Försök igen.';
-        record('error', { message: String(error) });
-      }
-    }
-    record('canvas-menu', { kind });
-  }
 
   // Canvas diagnostics. On iPad, selected canvas elements have been seen to
   // vanish while the same document renders fully in Safari on Mac and in an
@@ -557,7 +460,6 @@ async function start() {
   let selectionWatch: { unsubscribe(): void } | undefined;
 
   function mount(nextMode: 'page' | 'edgeless') {
-    closeCanvasMenu();
     selectionWatch?.unsubscribe();
     selectionWatch = undefined;
     if (std) { render(null, $('editor')); std.unmount(); }
@@ -566,7 +468,6 @@ async function start() {
     $('editor').classList.toggle('affine-edgeless-viewport', mode === 'edgeless');
     std = new BlockStdScope({ store, extensions: [
       ...viewManager.get(mode), FontConfigExtension(CommunityCanvasTextFonts),
-      ...(mode === 'edgeless' ? [touchToolbar((kind, block) => { void showCanvasMenu(kind, block); })] : []),
     ] });
     render(std.render(), $('editor'));
     $('page-mode').setAttribute('aria-pressed', String(mode === 'page'));

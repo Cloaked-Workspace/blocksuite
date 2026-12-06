@@ -1,6 +1,6 @@
 // These checks prove the lab's transport and browser host, not Apple Pencil hardware.
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, webkit } from 'playwright';
@@ -160,15 +160,44 @@ try {
   log('visible undo/redo also removes and restores a brush stroke across clients');
   log('a stroke drawn through the native brush tool syncs to the other whiteboard');
 
-  await pageA.getByRole('button', { name: 'Infoga objekt', exact: true }).tap();
-  if (process.env.IPAD_LAB_CANVAS_SCREENSHOT) await pageA.screenshot({ path: process.env.IPAD_LAB_CANVAS_SCREENSHOT });
-  await pageA.getByRole('button', { name: 'Tankekarta', exact: true }).tap();
-  for (const page of [pageA, pageB]) await page.waitForFunction(() => window.ipadLab.canvasKinds().includes('mindmap'));
-  await pageA.getByRole('button', { name: 'Ångra i dokumentet', exact: true }).click();
-  for (const page of [pageA, pageB]) await page.waitForFunction(() => !window.ipadLab.canvasKinds().includes('mindmap'));
-  await pageA.getByRole('button', { name: 'Gör om i dokumentet', exact: true }).click();
-  for (const page of [pageA, pageB]) await page.waitForFunction(() => window.ipadLab.canvasKinds().includes('mindmap'));
-  log('named touch choices insert a mind map without dragging and support synchronized undo/redo');
+  // BlockSuite's own mind map and template menus as an iPad sees them: a coarse
+  // pointer, on which a tap inserts in the middle of the view and every item
+  // is named. iPad Safari has no showOpenFilePicker, so import goes through
+  // <input type=file>, which Playwright can answer.
+  const touchContext = await browser.newContext({ viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true });
+  await touchContext.addInitScript(() => { delete window.showOpenFilePicker; });
+  const pageT = await touchContext.newPage();
+  pageT.on('pageerror', error => errors.push(error.message));
+  await pageT.goto(url.replace('&mode=page', ''));
+  await pageT.waitForFunction(() => window.ipadLab?.ready, undefined, { timeout: 30_000 });
+  await pageT.locator('affine-edgeless-root').waitFor();
+  assert.equal(await pageT.getByRole('button', { name: /^(Infoga|Mallar|Former)/ }).count(), 0);
+  const mindmaps = page => page.evaluate(() => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length);
+  const mindmapsBefore = await mindmaps(pageT);
+  const mindmapMenu = pageT.locator('edgeless-mindmap-menu');
+  await pageT.locator('edgeless-mindmap-tool-button').tap();
+  await mindmapMenu.waitFor();
+  if (process.env.IPAD_LAB_CANVAS_SCREENSHOT) await pageT.screenshot({ path: process.env.IPAD_LAB_CANVAS_SCREENSHOT });
+  assert.deepEqual(await mindmapMenu.locator('.touch-label').allInnerTexts(), ['Media', 'Text', 'Mind map', 'Mind map', 'Mind map', 'Mind map', 'Import']);
+  await mindmapMenu.getByText('Mind map', { exact: true }).first().tap();
+  for (const page of [pageT, pageB]) await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length > before, mindmapsBefore);
+  await pageT.getByRole('button', { name: 'Ångra i dokumentet', exact: true }).click();
+  for (const page of [pageT, pageB]) await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length === before, mindmapsBefore);
+  await pageT.getByRole('button', { name: 'Gör om i dokumentet', exact: true }).click();
+  for (const page of [pageT, pageB]) await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length > before, mindmapsBefore);
+  log('a tap on the native mind map menu inserts a mind map, with synchronized undo/redo');
+
+  const opml = join(dir, 'lesson.opml');
+  writeFileSync(opml, '<?xml version="1.0"?><opml version="2.0"><head/><body><outline text="Lektion"><outline text="Mål"/><outline text="Läxa"/></outline></body></opml>');
+  const beforeImport = await mindmaps(pageT);
+  await pageT.locator('edgeless-mindmap-tool-button').tap();
+  await mindmapMenu.waitFor();
+  const [chooser] = await Promise.all([pageT.waitForEvent('filechooser'), mindmapMenu.getByText('Import', { exact: true }).tap()]);
+  await chooser.setFiles(opml);
+  await pageT.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length > before, beforeImport);
+  assert(await pageT.evaluate(() => document.querySelector('affine-edgeless-root').gfx.surface.elementModels.some(element => element.text?.toString() === 'Läxa')));
+  await mindmapMenu.waitFor({ state: 'detached' });
+  log('a tap on Import reads an OPML mind map, including Swedish characters, and closes the menu');
 
   // The native shape tool is kept: tapping it shows its shape and colour menu,
   // and a tap on the canvas places the chosen shape there.
@@ -178,15 +207,16 @@ try {
   await pageA.locator('edgeless-shape-menu').waitFor();
   await pageA.touchscreen.tap(1000, 200);
   for (const page of [pageA, pageB]) await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'shape').length > before, shapesBefore);
-  await pageA.getByRole('button', { name: 'Infoga objekt', exact: true }).tap();
-  await pageA.getByRole('button', { name: 'Text', exact: true }).tap();
-  await pageA.locator('affine-edgeless-text [contenteditable="true"]').waitFor();
-  await pageA.keyboard.type('Text inserted through the touch menu');
-  for (const page of [pageA, pageB]) await page.locator('affine-edgeless-text').filter({ hasText: 'Text inserted through the touch menu' }).waitFor();
-  await pageA.getByRole('button', { name: 'Mallar', exact: true }).tap();
-  await pageA.getByText('Inga mallar är laddade i den här testvyn.', { exact: false }).waitFor();
-  await pageA.getByRole('button', { name: 'Stäng verktygsmenyn', exact: true }).tap();
-  log('native shape tool places a shape by touch; text insertion works and the empty template catalog is explained');
+  await pageT.locator('edgeless-mindmap-tool-button').tap();
+  await mindmapMenu.getByText('Text', { exact: true }).tap();
+  await pageT.locator('affine-edgeless-text [contenteditable="true"]').last().waitFor();
+  await pageT.keyboard.type('Text inserted through the touch menu');
+  for (const page of [pageT, pageB]) await page.locator('affine-edgeless-text').filter({ hasText: 'Text inserted through the touch menu' }).waitFor();
+  await pageT.keyboard.press('Escape');
+  await pageT.locator('edgeless-template-button').tap();
+  await pageT.locator('edgeless-templates-panel .template-empty').getByText('No templates available').waitFor();
+  await touchContext.close();
+  log('native shape tool places a shape by touch; native text insertion works and the empty template catalog says so');
   await pageA.getByRole('button', { name: 'Dokument', exact: true }).click();
   await pageA.locator('affine-page-root').waitFor();
   log('document and whiteboard mount in the same test session');
@@ -250,7 +280,7 @@ try {
   const webkitExecutable = process.env.IPAD_LAB_WEBKIT_EXECUTABLE ?? webkit.executablePath();
   if (existsSync(webkitExecutable)) {
     browser = await webkit.launch({ executablePath: webkitExecutable });
-    const page = await browser.newPage({ viewport: { width: 1194, height: 834 }, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 1194, height: 834 }, hasTouch: true, isMobile: true });
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(`http://127.0.0.1:${server.address().port}/?room=verification&token=${token}`);
     await page.waitForFunction(() => window.ipadLab?.ready);
@@ -261,11 +291,11 @@ try {
     await page.touchscreen.tap(1000, 200);
     await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'shape').length > before, webkitShapes);
     const webkitMindmaps = await page.evaluate(() => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length);
-    await page.getByRole('button', { name: 'Infoga objekt', exact: true }).tap();
-    await page.getByRole('button', { name: 'Tankekarta', exact: true }).tap();
+    await page.locator('edgeless-mindmap-tool-button').tap();
+    await page.locator('edgeless-mindmap-menu').getByText('Mind map', { exact: true }).first().tap();
     await page.waitForFunction(before => window.ipadLab.canvasKinds().filter(kind => kind === 'mindmap').length > before, webkitMindmaps);
-    await page.getByRole('button', { name: 'Infoga objekt', exact: true }).tap();
-    await page.getByRole('button', { name: 'Text', exact: true }).tap();
+    await page.locator('edgeless-mindmap-tool-button').tap();
+    await page.locator('edgeless-mindmap-menu').getByText('Text', { exact: true }).tap();
     await page.locator('affine-edgeless-text [contenteditable="true"]').last().waitFor();
     await page.keyboard.type('WebKit text from the touch menu');
     await page.locator('affine-edgeless-text').filter({ hasText: 'WebKit text from the touch menu' }).waitFor();
