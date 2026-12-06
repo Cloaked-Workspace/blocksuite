@@ -1,6 +1,7 @@
 # Publication-readiness review
 
 Date: 2026-07-29
+Updated: 2026-10-01, re-imported from AFFiNE `v0.27.4`.
 
 Status: **local package proof passed; publication remains disabled.**
 
@@ -41,23 +42,96 @@ configured.
 7. fork patches applied on top of the imported tree.
 
 The exact import commit has `blocksuite` tree SHA
-`d0e6e70bfa88943c79dd5608ff3556e9aafb1783`, matching AFFiNE commit
-`00576e1e7842fb63095cdc5d7a236321957b550c`.
+`044535822a52dc3134ef70d994901828db35c1ac`, matching AFFiNE tag `v0.27.4`,
+commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
+`00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
+descends from by 49 commits.
 
-The imported tree is no longer what gets built. Eighteen files carry fork
-patches, recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`b699c53e343224f4c71a9dbf10884e85fc7b477d`. Three bound the polynomial regular
+The imported tree is no longer what gets built. Sixty files carry fork patches,
+recorded in `provenance/FORK_PATCHES.md`, producing built tree
+`8bb25f757148059a72391d996391b22cce31f93c`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
-that made `react` a hard requirement for every consumer; nine make the
-whiteboard usable with touch and Apple Pencil on iPad Safari, two of them new
-unit tests.
+that made `react` a hard requirement for every consumer; one pins the
+drag-and-drop plugins so a consumer resolves a single drag-and-drop core; three
+backport AFFiNE's priority-queue fix, which landed after `v0.27.4` was tagged;
+thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
+move could have changed (one, `framework/std/package.json`, also carries the
+drag-and-drop pin); nine make the whiteboard usable with touch and Apple Pencil on
+iPad Safari, two of them new unit tests. The first four were carried onto
+`v0.27.4` without conflict, and the iPad patches were merged onto it without
+conflict.
 
-Mechanical review is therefore two steps rather than one: verify `d0e6e70b…`
-against upstream, then review those six commits. `scripts/build-cw-packages.mjs`
+Mechanical review is therefore two steps rather than one: verify `04453582…`
+against upstream, then review those ten commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
+
+### The v0.27.4 import
+
+The import's own digest was
+`848f1b6412f093b1f42191f941b3b7a6fd166735c8a7604efea22f33524680af`, with SBOM
+SHA-256 `c3e4aabc3e47852022b2aef904475f396d93d306939630f870ee5c9a1b351d06`.
+
+An incremental build and a forced rebuild, with every `dist` and
+`tsconfig.tsbuildinfo` removed first, produced byte-identical tarballs and SBOMs
+on macOS with Node 22.23.1 and npm 10.9.8, inside the pin. The Linux CI run on
+the review branch, also Node 22.23.1 and npm 10.9.8, printed the same digest. So
+the pinned environment produces it from clean, on two platforms.
+
+The license notice moved it to
+`a6c36a629b1382b498d6d41fa842978aba903cb4d7fee336d1b86bda4cd3aba4`, with SBOM
+SHA-256 `5c074661d388bd54b17ea60f2bdcaf83cffd2e2e2ea5046abb79793e79989156`. It
+moved because the builder now adds AFFiNE's `LICENSE-MIT` to every package: MIT
+requires the notice in every copy, and none of the 70 tarballs carried one. The
+move is accounted for exactly rather than asserted. Recomputing the digest from
+the new tarballs with `LICENSE` excluded gives `848f1b64…` to the byte, and all
+70 `LICENSE` files are byte-identical to `LICENSES/AFFINE-LICENSE-MIT`, so the
+notice is the only published change. That build was a forced rebuild on macOS,
+Node 22.23.1, inside the pin, and Linux CI on #5 printed the same value.
+
+The priority-queue backport moved it to
+`f0164723ab466d7a4ceb377717d3e304a28c7c446c3c819466fefb28eb65c2bb`, with SBOM
+SHA-256 `a3b7a18a25bd144b5c5e7b4539d9f217ae222507b2902b0f685e5468fddc88f8`. It
+moved for the priority-queue backport. Compared with the `a6c36a62…` artifacts,
+exactly one tarball changed, `blocksuite-affine-block-surface`, and in it exactly
+three files: `src/utils/priority-queue.ts` and its compiled `.js` and `.js.map`.
+The restored vitest config and the new tests are not published. That build was a
+forced rebuild on macOS, Node 22.23.1, inside the pin; cross-platform agreement
+on the new value comes from the next CI run.
+
+Before the iPad patches the digest was
+`936f878ee6c7eccbac444462a265d2aa4eda0ad2535727bea3367e30ec39854b`, with SBOM
+SHA-256 `32dfa7b982b60d3ea3eefdddb70f86c845fdea44ef20373bd0073b3e327493e7`, for
+`0.27.0-cw.2`: the zod 4.6 move plus the version, which is written into every
+package and so changes every tarball. Two consecutive builds on macOS, Node
+22.23.1 and npm 10.9.8, inside the pin, produced it identically (2026-10-26),
+and Linux CI on #7 printed the same value.
+
+The current digest is
+`1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df`, with SBOM
+SHA-256 `02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`,
+after merging the iPad touch and render patches onto `v0.27.4` (#8). That build
+ran in a fresh worktree with no `dist` or `tsconfig.tsbuildinfo`, so from clean,
+on macOS with Node 22.23.1 and npm 10.9.8, inside the pin; cross-platform
+agreement on the new value comes from the next CI run.
+
+Every transformation count is unchanged from the table below, and the 70 tarballs
+total 5.3 MB. The name mapping is unchanged.
+
+Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
+types for `window.scheduler` and names an `assets` types package, so the
+workspace now builds with TypeScript 6.0.2 and carries AFFiNE's
+`tools/@types/assets` verbatim. AFFiNE compiles with TypeScript 7's native
+`tsc`; 6.0.2 is the JavaScript release aligned with it and keeps the build free
+of platform-specific compiler binaries. `js-yaml` moves to 5.x, AFFiNE's
+security bump.
+
+### The first import
+
+The rest of this section records the evidence for the first import. Its digests
+describe that import's artifacts, not the current ones.
 
 Two independent forced rebuilds using vendored Yarn 4.13.0 produced an identical
 published-content digest for all 70 packages, one on Node 22.23.1 with npm
@@ -142,14 +216,11 @@ Nothing detected the staleness except the printed export count and digest.
 A reviewer comparing a build against this record should check those two lines
 before anything else.
 
-The iPad touch and render patches (`66ed6f61`, `d1c35de4`) moved the digest a
-fourth time, again through source, to
-`ec7805d1194f32120a7c4d7b471ac341e102be7b55a879be1775c0cabdb03591`. The mapped
-export count stays at 439. Two builds have produced it, both on the pinned Node
-22.23.1 with npm 10.9.8: an incremental macOS build, and CI on Linux (the
-`ubuntu-26.04` runner image, PR #8). The table above describes `4b7a0f7f…`; a
-forced rebuild has not yet reproduced the new value, and the consumer run below
-predates it as well.
+The table above reproduces `4b7a0f7f…`, the first import's last digest. The
+license notice was first measured against that import, moving it to
+`7040e9c38dd74b04566c17a7f959d89a12cec0166c579b022968aef96c7ce053` with
+`LICENSE`-excluded recomputation giving `4b7a0f7f…` exactly. That value was never
+merged; the notice landed on the `v0.27.4` import instead, as recorded above.
 
 An earlier claim in this record, that a comparison build resolving npm 11 from
 `PATH` produced different gzip bytes, does not reproduce against npm 11.12.1.
@@ -163,13 +234,35 @@ original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
 
+Re-run on 2026-10-26 for the zod 4.6 move (`0.27.0-cw.2`), Node 22.23.1:
+
+- Node 22.23.1 / Yarn 4.13.0 install: PASS. `yarn.lock` changes in one entry,
+  `zod@npm:^3.25.76` (3.25.76) to `zod@npm:^4.6.6` (4.6.7).
+- TypeScript build: PASS, 70 projects, forced.
+- Node/happy-dom unit tests: PASS, 56 files / 580 tests. The new
+  `affine/all` zod-behaviour spec adds one file and 20 tests; it passes
+  unchanged against the snapshots recorded on zod 3.25.76.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Two `yarn build:packages` runs: identical digest, above.
+- `yarn verify:consumer`: PASS, 402 packages. The esbuild editor bundle grows
+  from 1.77 MB to 2.39 MB; zod 4 is larger than zod 3.
+- `yarn verify:consumer:app`: PASS, no console errors.
+- Not re-run: `scripts/verify-cw-app.mjs`. CW re-vendors these artifacts and
+  runs its own suite and Next.js build on that change instead.
+
+Re-run on 2026-10-01 against the `v0.27.4` import, Node 22.23.1, with the same
+results as for the first import except where noted.
+
 - Node 22.23.1 / Yarn 4.13.0 immutable install: PASS.
 - TypeScript build: PASS, 70 projects.
-- Node/happy-dom unit tests: PASS, 49 files / 520 tests.
+- Node/happy-dom unit tests: PASS, 55 files / 560 tests. The priority-queue
+  backport restored `affine/blocks/surface`'s vitest config; its six files and
+  40 tests were not collected before (49 files / 520 tests).
 - Chromium unit tests: PASS, 14 files / 124 tests.
 - Disposable consumer proof, `yarn verify:consumer`: PASS. All 70 tarballs
   install with scripts disabled, every entry point and declared `types` path
-  resolves, and esbuild links the editor into a 1.77 MB bundle.
+  resolves, and esbuild links the editor into a 1.77 MB bundle. The install is
+  now 402 packages.
 - Installed internal compiled/declaration references to `@blocksuite/*`: zero,
   apart from the external `@blocksuite/icons`.
 - Source tree after builds: unchanged and exact.
@@ -179,7 +272,7 @@ original scope. It is consumed from upstream and is not renamed or republished.
   elements, renders the document, accepts typed input into the block model, and
   re-renders on a model mutation.
 - Real consumer proof, `scripts/verify-cw-app.mjs`: PASS. The CW application's
-  own suite runs 23/23 and its Next.js 16.2.12 production build succeeds against
+  own suite runs 36/36 and its Next.js 16.3.8 production build succeeds against
   the staged artifacts, with every distribution package asserted to have
   resolved from them. See "The real consumer" below.
 
@@ -224,8 +317,28 @@ This record carried two claims for a long time that nothing could repeat, from a
 manual run against the CW application: tests 16/16, and a passing Next.js
 16.2.12 production build. They are now superseded rather than retained.
 
-`scripts/verify-cw-app.mjs` runs the real consumer against staged artifacts. On
-macOS, Node 20.18.2 with npm 11.12.1, against artifacts whose content digest is
+`scripts/verify-cw-app.mjs` runs the real consumer against staged artifacts.
+
+Against the `v0.27.4` artifacts, on macOS with Node 22.23.1 and npm 10.9.8 and
+the application at `32360b81`, both without the license notice (`848f1b64…`)
+and with it (`a6c36a62…`), with identical results:
+
+- 70 of 70 distribution packages declared and resolved from the artifact
+  directory.
+- Install: PASS, 861 packages; one copy of yjs.
+- Test suite: PASS, 36/36.
+- Next.js 16.3.8 production build: PASS, 29 routes.
+
+The first attempt reported all 70 packages as stray although the install had
+used the artifacts. npm writes each `file:` dependency relative to the project's
+real path, and on macOS both the temporary directory and `/tmp` are symlinks
+into `/private`; an artifact directory spelled under `/private/tmp` therefore
+never matched. The check now compares real paths on both sides. It failed
+closed, which is the right direction, but it was a harness defect and not a
+finding about the distribution.
+
+The earlier run, against the first import: on macOS, Node 20.18.2 with npm
+11.12.1, against artifacts whose content digest is
 `4b7a0f7f105c66eb87ae63cee742a6d52b55f1f1acf5f30225209c85eb9b2c24`:
 
 - 70 of 70 distribution packages declared by the application, all under the

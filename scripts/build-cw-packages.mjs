@@ -39,14 +39,14 @@ const sourceScope = '@blocksuite/';
 // the fork patches recorded in provenance/FORK_PATCHES.md. Keeping both means a
 // reviewer can still verify the import mechanically and see exactly what the
 // fork changed on top of it.
-const upstreamSubtreeSha = 'd0e6e70bfa88943c79dd5608ff3556e9aafb1783';
-const patchedSubtreeSha = 'b699c53e343224f4c71a9dbf10884e85fc7b477d';
+const upstreamSubtreeSha = '044535822a52dc3134ef70d994901828db35c1ac';
+const patchedSubtreeSha = '8bb25f757148059a72391d996391b22cce31f93c';
 const distributionScope = '@cloaked-workspace/';
-const distributionVersion = '0.27.0-cw.1';
+const distributionVersion = '0.27.0-cw.2';
 const scopeStage = join(stageRoot, 'node_modules', '@cloaked-workspace');
 const artifactDir = resolve(
   process.env.BLOCKSUITE_ARTIFACT_DIR ??
-    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.1-artifacts')
+    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.2-artifacts')
 );
 
 if (!isAbsolute(artifactDir) || relative(root, artifactDir).startsWith('..') === false) {
@@ -491,6 +491,31 @@ for (const name of packageNames) {
   }
 }
 
+// MIT's one condition is that the copyright and permission notice is included
+// in every copy, and each tarball is a copy. Upstream packs no LICENSE per
+// package — the notice lives once at the AFFiNE root — so the builder adds
+// AFFiNE's own LICENSE-MIT, unedited, to every package. It refuses a package
+// that does not declare MIT rather than attaching a notice that would misstate
+// its license, and refuses one that already carries a LICENSE so an upstream
+// notice is never silently replaced.
+const mitNotice = readFileSync(join(root, 'LICENSES', 'AFFINE-LICENSE-MIT'));
+let licenseNoticesAdded = 0;
+for (const name of packageNames) {
+  const packageRoot = packageRootFor(name);
+  const manifest = JSON.parse(readFileSync(join(packageRoot, 'package.json')));
+  if (manifest.license !== 'MIT') {
+    throw new Error(`${name} declares license ${manifest.license}, not MIT`);
+  }
+  const existing = readdirSync(packageRoot).filter(entry =>
+    /^(LICEN[CS]E|COPYING)/i.test(entry)
+  );
+  if (existing.length) {
+    throw new Error(`${name} already ships ${existing.join(', ')}`);
+  }
+  writeFileSync(join(packageRoot, 'LICENSE'), mitNotice);
+  licenseNoticesAdded++;
+}
+
 /**
  * Digest of what a package publishes, independent of the archiver.
  *
@@ -747,7 +772,7 @@ const sbom = {
         'Cloaked Workspace BlockSuite distribution, staged from the patched AFFiNE subtree',
     },
     properties: [
-      { name: 'cw:sourceCommit', value: '00576e1e7842fb63095cdc5d7a236321957b550c' },
+      { name: 'cw:sourceCommit', value: 'b4c8548c09da21b2898443559a5b846f0ccf5dd8' },
       { name: 'cw:upstreamSubtreeSha', value: upstreamSubtreeSha },
       { name: 'cw:patchedSubtreeSha', value: patchedSubtreeSha },
       { name: 'cw:inventoryContentSha256', value: inventoryContentSha256 },
@@ -768,7 +793,7 @@ writeFileSync(
   join(artifactDir, 'inventory.json'),
   `${JSON.stringify(
     {
-      sourceCommit: '00576e1e7842fb63095cdc5d7a236321957b550c',
+      sourceCommit: 'b4c8548c09da21b2898443559a5b846f0ccf5dd8',
       upstreamSubtreeSha,
       patchedSubtreeSha,
       verifiedSourceTreeSha: sourceTreeSha,
@@ -789,6 +814,7 @@ writeFileSync(
       packagesWithDeclaredSideEffects: packagesWithSideEffects,
       declaredSideEffectFiles,
       buildInfoFilesRemoved: removedBuildInfoFiles,
+      licenseNoticesAdded,
       packageCount: inventory.length,
       rewrittenPackageNames,
       rewrittenDependencySpecifiers,

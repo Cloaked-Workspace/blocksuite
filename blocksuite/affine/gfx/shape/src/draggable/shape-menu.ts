@@ -212,9 +212,11 @@ export class EdgelessShapeMenu extends SignalWatcher(
                       ? undefined
                       : () => this.onChange(name)}
                   >
-                    ${shapeStyle === ShapeStyle.General
-                      ? generalIcon
-                      : scribbledIcon}
+                    ${
+                      shapeStyle === ShapeStyle.General
+                        ? generalIcon
+                        : scribbledIcon
+                    }
                   </edgeless-tool-icon-button>
                 `;
                 return this._touch

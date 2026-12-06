@@ -3,7 +3,7 @@
   "description": "Code block for BlockSuite.",
   "type": "module",
   "scripts": {
-    "build": "tsc"
+    "build": "yarn run -T tsc"
   },
   "sideEffects": false,
   "keywords": [],
@@ -30,7 +30,7 @@
     "@types/mdast": "^4.0.4",
     "lit": "^3.2.0",
     "shiki": "^3.19.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "exports": {
     ".": "./src/index.ts",

@@ -27,7 +27,11 @@ yarn build
 ```
 
 This builds the complete 70-project TypeScript reference graph from the
-byte-identical `blocksuite/` source.
+patched `blocksuite/` source with TypeScript 6.0.2. AFFiNE itself compiles with
+TypeScript 7's native `tsc`; 6.0.2 is the JavaScript release aligned with it and
+keeps the build free of platform-specific compiler binaries. The `assets` types
+that `blocksuite/tsconfig.json` names come from `tools/@types/assets`, copied
+verbatim from AFFiNE.
 
 ## Unit tests
 
@@ -55,16 +59,18 @@ The builder:
 2. builds and packs the original `@blocksuite/*` workspaces;
 3. verifies the checked-in 70-package mapping and stages the CW dependency
    closure under `@cloaked-workspace/blocksuite-*`;
-4. assigns prerelease version `0.27.0-cw.1`;
+4. assigns prerelease version `0.27.0-cw.2`;
 5. rewrites only staged package metadata, internal compiled imports and
    declaration imports;
 6. rewrites exports to `dist`, verifies supported accessor syntax and compiles
    Vanilla Extract output;
 7. removes each package's `tsconfig.tsbuildinfo`, which is TypeScript's
    incremental build cache rather than published content;
-8. packs 70 local tarballs and writes `inventory.json` with hashes and
+8. adds AFFiNE's `LICENSE-MIT`, unedited, as each package's `LICENSE`, and
+   refuses a package that does not declare MIT or already ships a license file;
+9. packs 70 local tarballs and writes `inventory.json` with hashes and
    transformation counts;
-9. removes repository-local staging.
+10. removes repository-local staging.
 
 Packing invokes the npm CLI bundled with the running Node.js binary rather
 than an arbitrary `npm` from `PATH`. The recorded npm version is therefore

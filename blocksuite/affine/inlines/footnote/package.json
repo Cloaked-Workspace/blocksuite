@@ -3,7 +3,7 @@
   "description": "Inline footnote for BlockSuite.",
   "type": "module",
   "scripts": {
-    "build": "tsc"
+    "build": "yarn run -T tsc"
   },
   "sideEffects": false,
   "keywords": [],
@@ -22,7 +22,7 @@
     "@toeverything/theme": "^1.1.23",
     "lit": "^3.2.0",
     "lit-html": "^3.2.1",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "^4.1.10",

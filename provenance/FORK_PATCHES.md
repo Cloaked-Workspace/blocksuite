@@ -1,19 +1,19 @@
 # Fork patches applied to the imported AFFiNE subtree
 
 The `blocksuite/` tree was imported unchanged from AFFiNE commit
-`00576e1e7842fb63095cdc5d7a236321957b550c`, subtree SHA
-`d0e6e70bfa88943c79dd5608ff3556e9aafb1783`. The patches below are applied on
+`b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
+`044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`b699c53e343224f4c71a9dbf10884e85fc7b477d`.
+`8bb25f757148059a72391d996391b22cce31f93c`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `d0e6e70b…` against upstream, then review the six commits listed here.
+verify `04453582…` against upstream, then review the ten commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
 patched SHA exactly, and `inventory.json` records both SHAs.
 
-## `cf644440ab60b6d3f674ed57cfa88014f6b35429` — bound the polynomial regexes
+## `9d5fc7a2b395d68848af3cfd6d77238b27832653` — bound the polynomial regexes
 
 Addresses the three CodeQL polynomial-ReDoS findings. Each is only pathological
 on input no real document produces, so the patches bound the work instead of
@@ -29,7 +29,7 @@ Worst case measured on Node 22.23.1, before and after: 10 174 ms → 0.0 ms,
 45 637 ms → 1.1 ms, and 2 548 ms → 93.7 ms respectively. All three now scale
 linearly.
 
-## `eb61b3443730cb97f61eff4a301084fbe2b30cd6` — raise the footnote bound to 2048
+## `f8ba0cb247d8023c8b6f3893ed25158641b64906` — raise the footnote bound to 2048
 
 The leading bound applies to the token before the reference, which is the URL
 this preprocessor exists to handle. 512 truncated real URLs carrying query and
@@ -40,7 +40,7 @@ The other two bounds are deliberately left low. `url.ts`'s 32 covers the
 delimiters *after* a URL rather than the URL itself, and raising it to 512 costs
 100x for no reachable gain; 128 is a footnote label.
 
-## `1ac84f9b0d2480c017d13977800606d4f3b0467f` — align the console whitelists
+## `7e5a6f433259d244c0da9db4ecbca011f60eea1b` — align the console whitelists
 
 Every imported vitest config turns unexpected console output into a thrown
 error, but they whitelist different messages, so three configs failed on CI
@@ -53,7 +53,7 @@ with all of their tests passing.
 | `affine/gfx/pointer/vitest.config.ts` | allow the KaTeX quirks-mode warning |
 | `affine/all/vitest.config.ts` | allow MSW's redundant query-parameter notice and the `nonexistent-blob-id` lookup |
 
-## `f41192bbe129fe33bb9a1844a1eee76f8d918343` — drop the React icon re-export
+## `c2c50a59d948bf60ef1561731798def52e7f810e` — drop the React icon re-export
 
 `affine/components/src/icons/index.ts` re-exported `./file-icons-rc`, which
 imports `@blocksuite/icons/rc` and so `react/jsx-runtime`. Thirty-six modules
@@ -74,6 +74,94 @@ survives and only a consumer that asks for it pulls React.
 
 `yarn verify:consumer:app` covers the result: the proof application declares no
 React and mounts an editor.
+
+## `28fb823b7b219780b0a8241e6a5d4aecb2fcfeb5` — pin the drag-and-drop plugins
+
+v0.27.4 moved `@blocksuite/std` to the 2.x drag-and-drop core but declared its
+plugins with open ranges whose newest releases require a different core:
+auto-scroll `^3.0.0` resolves to 3.2.1, which needs core `^4.0.0`, and hitbox
+`^2.0.0` resolves to 2.2.2, which needs core `^3.1.0`. A fresh install therefore
+holds three cores. The core keeps its drag registry in module state, so the
+auto-scroll monitor watches a core no drag ever starts in and never scrolls.
+
+AFFiNE cannot see this: its root `resolutions` force every copy to a patched
+1.4.0. That override does not reach a consumer of the published manifests.
+
+The patch pins both plugins to the last releases on core `^2.0.0`, which are
+also the versions AFFiNE's own v0.27.4 lockfile records. A fresh install of the
+published ranges resolves one core, 2.0.2.
+
+| File | Change |
+|---|---|
+| `framework/std/package.json` | auto-scroll `^3.0.0` → `3.0.0`, hitbox `^2.0.0` → `2.0.0` |
+
+The pins should be lifted together, to a plugin pair that shares a core, rather
+than one at a time.
+
+## `38d907c6aa2ec36397738035d7b29a1a540424a2` — backport the priority-queue fix
+
+AFFiNE's own fix, `b4331cbe1ea7ba2db115be6d74e3544b41f1d495` (#15568), applied
+unchanged with its upstream authorship. It landed on canary on 2026-09-07,
+after `v0.27.4` was tagged.
+
+`PriorityQueue.bubbleDown` initialised `swap` to `-1` but tested it against
+`null`, so the right child was never compared with the element being sunk and
+a node could sink below a child larger than itself. The queue backs the A*
+router for orthogonal connectors, so routes stayed valid but lost their
+shortest / fewest-bends guarantee.
+
+| File | Change |
+|---|---|
+| `affine/blocks/surface/src/utils/priority-queue.ts` | compare `swap` against `-1` |
+| `affine/blocks/surface/src/__tests__/priority-queue.unit.spec.ts` | two regression tests |
+| `affine/blocks/surface/vitest.config.ts` | restored, so the package's six test files run at all |
+
+The restored config re-enables 40 tests that had not run upstream since
+2025-03-08. With the one-line fix reverted, both regression tests fail.
+
+This patch is already upstream. It falls away at the next import from an
+AFFiNE release that contains `b4331cbe`; that import should verify the
+upstream file matches and drop the entry rather than carry it.
+
+## `5efe9989fbdfd0ca9005209ab519e5f47f0a6ad3` and `7f9e49ef472e9ec66e15c010481503a1a00ea936` — move from zod 3 to zod 4.6
+
+Every zod below 4.6.6 is covered by GHSA-mrhx-c7xc-m3w5, no patched 3.x
+exists, and zod is the only advisory CW's production audit reports against
+these packages. The 22 workspaces that declared `zod ^3.25.76` now declare
+`^4.6.6`; the lockfile's single zod entry resolves 4.6.7. The plan and its
+decisions are CW's `docs/blocksuite-zod4-migration-plan.md`.
+
+The first commit adds `affine/all/src/__tests__/zod-behaviour.unit.spec.ts`,
+which snapshots the results of every schema whose semantics differ between
+the two majors. It was written and recorded on zod 3.25.76; the second commit
+changes the dependency and the source and passes it unchanged.
+
+| Change | Files |
+|---|---|
+| `z.function()` is no longer a schema; fields that were only checked for being functions become `z.custom` with that check | `framework/store/src/model/block/zod.ts`, `affine/blocks/{paragraph,database}/src/view.ts`, `affine/widgets/linked-doc/src/view.ts`, `affine/data-view/src/core/logical/composite-type.ts` |
+| single-argument `z.record()` gains a string key | `framework/store/src/transformer/type.ts`, `affine/shared/src/services/link-preview-service/link-preview-storage.ts` |
+| `ZodEffects`, `ZodTypeDef`, `AnyZodObject`, `KeySchema` replaced by `z.ZodType` | `framework/std/src/inline/{extensions/type,services/attribute,utils/dynamic-schema}.ts` |
+| schema internals reached through `unwrap()` and `def` | `affine/shared/src/utils/zod-schema.ts`, `affine/shared/src/services/edit-props-store.ts` |
+| missing-key semantics, below | `affine/shared/src/utils/zod-schema.ts`, `affine/blocks/code/src/code-block-inline.ts`, `affine/inlines/latex/src/inline-spec.ts` |
+| `zod` range | 22 `package.json` files, root `yarn.lock` |
+
+zod 4.6 rejects a missing object key unless the key's schema is optional, even
+when that schema accepts `undefined` (`z.undefined()`, `z.unknown()`,
+`z.any()`, `z.custom()`, a union with `z.undefined()`). Two places relied on
+the zod 3 behaviour: `makeDeepOptional` made unions optional with
+`.or(z.undefined())`, and the code-block and latex-editor unit specs declared
+their marker attribute as a bare `z.undefined()`, which would have failed
+attribute validation for every delta in those editors. Both now use
+`.optional()`, which accepts the same input on either major. The other bare
+`z.custom` fields are either already optional or, as with `UserInfoSchema`,
+never parsed.
+
+Deprecated but working APIs (`z.nativeEnum`, `.merge()`, `ZodTypeAny`) are
+deliberately left in place to keep the patch small to carry.
+
+AFFiNE is still on zod 3, so this patch has no upstream counterpart. Every
+re-import must carry it: rebase both commits, then let the TypeScript build
+and the pinned tests find any zod 3 usage the new upstream added.
 
 ## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
 
@@ -106,9 +194,21 @@ everything invisible. Reproduced in Chromium with iPad Safari's user agent,
 `navigator.vendor` and touch points. Text wrapping differs because Safari
 measures a line slightly wider than the Chromium that sized the shape.
 
+## Carried across the v0.27.4 import
+
+The first four patches were made against the earlier import of AFFiNE
+`00576e1e7842fb63095cdc5d7a236321957b550c` and were cherry-picked onto v0.27.4
+without conflict. Upstream had not touched any of the lines they change.
+
+The two iPad patches (`66ed6f61`, `d1c35de4`) were also made against the first
+import. They reached `v0.27.4` by merging `main` into `cw/ipad-touch`, again
+without a conflict inside `blocksuite/`. The merged tree differs from `main`'s
+`b5956570…` by exactly the lines those two commits add and remove, nine files,
+so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
+
 ## Upstream status
 
-All six patches are candidates to propose upstream, which would remove the need
-to carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
+The first five patches and the two iPad patches are candidates to propose upstream, which would remove the need to
+carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
 AI-generated security reports, so any submission must be authored and verified
 by a maintainer of this fork.

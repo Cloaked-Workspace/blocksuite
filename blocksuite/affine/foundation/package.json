@@ -3,7 +3,7 @@
   "description": "Foundation extensions for affine.",
   "type": "module",
   "scripts": {
-    "build": "tsc"
+    "build": "yarn run -T tsc"
   },
   "sideEffects": false,
   "keywords": [],
@@ -17,7 +17,7 @@
     "@blocksuite/data-view": "workspace:*",
     "@blocksuite/std": "workspace:*",
     "@blocksuite/store": "workspace:*",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "exports": {
     ".": "./src/index.ts",
