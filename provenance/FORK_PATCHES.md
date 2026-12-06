@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`b5956570e974ab9627aa03f06e2bbca524ba2604`.
+`c0a60f32f80970dd7b5329ed0027bdca7cb38de8`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the eight commits listed here.
+verify `04453582…` against upstream, then review the eleven commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -163,15 +163,67 @@ AFFiNE is still on zod 3, so this patch has no upstream counterpart. Every
 re-import must carry it: rebase both commits, then let the TypeScript build
 and the pinned tests find any zod 3 usage the new upstream added.
 
+## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
+
+Found with the iPad lab (`scripts/ipad-lab/`) on an iPad Pro 11-inch M4 with
+Apple Pencil Pro. Mouse input behaves exactly as before.
+
+| File | Change |
+|---|---|
+| `framework/std/src/event/control/pointer.ts` | group touch and pen contacts into double taps by kind, within 16px (pen) or 32px (touch) instead of by `pointerId` and 2px; a contact that travels up to 10px still counts as a click |
+| `framework/std/src/gfx/interactivity/gfx-view-event-handler.ts` | hit-test at a touch or pen `pointerdown`, since the hover stack only follows `pointermove` |
+| `affine/gfx/shape/src/text/edgeless-shape-text-editor.ts` | after a touch or pen press, Enter inserts a line break in a mind map node |
+| `affine/gfx/shape/src/element-view.ts` | start recording the last press kind per editor host |
+| `affine/gfx/shape/src/draggable/shape-menu.ts` | on coarse pointers, name each shape and frame the chosen one |
+| `framework/std/src/__tests__/pointer-click.unit.spec.ts` | new: double-tap grouping for touch, pen and mouse |
+| `framework/std/src/__tests__/gfx/view-event.unit.spec.ts` | new: touch and pen taps reach the element without hover |
+
+Tap distances come from the lab's device reports: Pencil taps travel a median
+2.2px between down and up, and finger double taps land up to 26px apart.
+
+## `d1c35de405dc4f1bb23854ceab4e4bdc569f46f6` — stop iPad Safari losing whiteboard content
+
+| File | Change |
+|---|---|
+| `affine/blocks/surface/src/renderer/canvas-renderer.ts` | re-attach stacking canvases when a pan ends; draw every layer on the main canvas while they are detached; redraw the main canvas whenever a render resizes it |
+| `affine/gfx/shape/src/element-renderer/shape/index.ts` | let a shape's text line borrow half the horizontal padding before wrapping |
+
+On iOS below 50% zoom a pan detaches the stacking canvases, and only the end
+of a zoom re-attached them; the next render, typically a selection, then left
+everything invisible. Reproduced in Chromium with iPad Safari's user agent,
+`navigator.vendor` and touch points. Text wrapping differs because Safari
+measures a line slightly wider than the Chromium that sized the shape.
+
+## `9e48f4a59158ebadd72a1aa8e529eaa030b20ef2` — make the mind map and template menus work by touch
+
+Written directly on the `v0.27.4` import and confirmed on the iPad. Mouse input
+behaves exactly as before.
+
+| File | Change |
+|---|---|
+| `affine/widgets/edgeless-toolbar/src/draggable/draggable-element.controller.ts` | deliver the click a tap produces, which the prevented `touchstart` suppressed, so a tap on a toolbar pile opens its menu |
+| `affine/gfx/mindmap/src/toolbar/mindmap-menu.ts` | on a coarse pointer, name every item and insert a style, text or media in the view centre on tap (at 100% below 50% zoom); close the menu after a successful import |
+| `affine/gfx/template/src/toolbar/template-panel.ts` | on a coarse pointer, name every template and insert it on tap; say when no templates are available |
+
+The lab's own replacement menus hid mind map import; restoring the native menus
+and making them work by touch brought it back. BlockSuite ships no templates,
+so the panel stays empty until CW registers its own.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
 `00576e1e7842fb63095cdc5d7a236321957b550c` and were cherry-picked onto v0.27.4
 without conflict. Upstream had not touched any of the lines they change.
 
+The two iPad patches (`66ed6f61`, `d1c35de4`) were also made against the first
+import. They reached `v0.27.4` by merging `main` into `cw/ipad-touch`, again
+without a conflict inside `blocksuite/`. The merged tree differs from `main`'s
+`b5956570…` by exactly the lines those two commits add and remove, nine files,
+so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
+
 ## Upstream status
 
-The first five patches are candidates to propose upstream, which would remove the need to
+The first five patches and the three iPad patches are candidates to propose upstream, which would remove the need to
 carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
 AI-generated security reports, so any submission must be authored and verified
 by a maintainer of this fork.
