@@ -100,7 +100,7 @@ The restored vitest config and the new tests are not published. That build was a
 forced rebuild on macOS, Node 22.23.1, inside the pin; cross-platform agreement
 on the new value comes from the next CI run.
 
-The current digest is
+The zod 4.6 move moved it to
 `936f878ee6c7eccbac444462a265d2aa4eda0ad2535727bea3367e30ec39854b`, with SBOM
 SHA-256 `32dfa7b982b60d3ea3eefdddb70f86c845fdea44ef20373bd0073b3e327493e7`, for
 `0.27.0-cw.2`: the zod 4.6 move plus the version, which is written into every
@@ -110,6 +110,20 @@ and Linux CI on #7 printed the same value.
 
 Every transformation count is unchanged from the table below, and the 70 tarballs
 total 5.3 MB. The name mapping is unchanged.
+
+The current digest is
+`e4043153fa316a90779cd46d96d241d2b3479dfca0161fa2d995c365d9a2566a`, with SBOM
+SHA-256 `036e317d8b65a8c99ceb60335665778f6809c4ff22d67c61978cdcb8885be3ed`, for
+`0.27.0-cw.3`: the embed-link fix plus the version. Apart from the version in
+every `package.json`, exactly two tarballs changed, `blocksuite-affine-block-embed`
+and `blocksuite-affine-shared`, and in them exactly the four embed-card sources
+and `src/utils/url.ts` with their compiled `.js`, `.js.map` and `.d.ts.map`
+(and `url.d.ts`, which gains the new export). The URL unit spec is not
+published. An incremental build and a forced rebuild, with every `dist`
+removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin, produced
+byte-identical tarballs and SBOMs (2026-12-15); cross-platform agreement comes
+from the next CI run. One transformation count moved: compiled JavaScript
+specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -224,6 +238,24 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-15 for the embed-link fix (`0.27.0-cw.3`), Node 22.23.1:
+
+- Node 22.23.1 / Yarn 4.13.0 install: PASS, `--immutable`; `yarn.lock` unchanged.
+- TypeScript build: PASS, 70 projects.
+- Node/happy-dom unit tests: PASS, 56 files / 584 tests. The URL spec adds 4
+  tests for `normalizeHttpUrl`, including the reported payload.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Two `yarn build:packages` runs, incremental and forced: identical digest,
+  above. One transformation count moved: compiled JavaScript specifiers
+  3,714 to 3,718, the four new `affine-shared/utils` imports. A build of
+  `c72c2fb2` in the same environment reproduced the `936f878e…` digest of
+  `0.27.0-cw.2` as the baseline for that comparison.
+- `yarn verify:consumer`: PASS, 400 packages. The esbuild editor bundle is
+  2.42 MB.
+- `yarn verify:consumer:app`: PASS, no console errors.
+- Not re-run: `scripts/verify-cw-app.mjs`. CW re-vendors these artifacts and
+  runs its own suite on that change instead.
 
 Re-run on 2026-10-26 for the zod 4.6 move (`0.27.0-cw.2`), Node 22.23.1:
 
