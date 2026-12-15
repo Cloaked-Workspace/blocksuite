@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "distributionScope": "@cloaked-workspace/",
-  "distributionVersion": "0.27.0-cw.2",
+  "distributionVersion": "0.27.0-cw.3",
   "externalUnchanged": [
     "@blocksuite/icons"
   ],
