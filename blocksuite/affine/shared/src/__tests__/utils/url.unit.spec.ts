@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest';
 
-import { isValidUrl, splitTextByUrl } from '../../utils/url.js';
+import {
+  isValidUrl,
+  normalizeHttpUrl,
+  splitTextByUrl,
+} from '../../utils/url.js';
 
 describe('isValidUrl: determining whether a URL is valid is very complicated', () => {
   test('basic case', () => {
@@ -135,5 +139,44 @@ describe('splitTextByUrl', () => {
         link: 'https://www.google.com',
       },
     ]);
+  });
+});
+
+describe('normalizeHttpUrl: only http(s) links may be opened', () => {
+  test('keeps http and https links', () => {
+    expect(normalizeHttpUrl('https://www.youtube.com/watch?v=abc')).toEqual(
+      'https://www.youtube.com/watch?v=abc'
+    );
+    expect(normalizeHttpUrl('http://example.com/a')).toEqual(
+      'http://example.com/a'
+    );
+    expect(normalizeHttpUrl('  HTTPS://www.loom.com/share/x  ')).toEqual(
+      'https://www.loom.com/share/x'
+    );
+  });
+
+  test('adds https to a link without a scheme', () => {
+    expect(normalizeHttpUrl('github.com/toeverything/blocksuite')).toEqual(
+      'https://github.com/toeverything/blocksuite'
+    );
+  });
+
+  test('refuses script and other schemes', () => {
+    expect(normalizeHttpUrl('javascript://x/%0aalert(1)')).toEqual('');
+    expect(normalizeHttpUrl('JavaScript://x/%0aalert(1)')).toEqual('');
+    expect(normalizeHttpUrl(' javascript:alert(1)')).toEqual('');
+    expect(normalizeHttpUrl('java\tscript://x/%0aalert(1)')).toEqual('');
+    expect(
+      normalizeHttpUrl('data:text/html,<script>alert(1)</script>')
+    ).toEqual('');
+    expect(normalizeHttpUrl('vbscript:msgbox(1)')).toEqual('');
+    expect(normalizeHttpUrl('mailto:someone@example.com')).toEqual('');
+    expect(normalizeHttpUrl('ftp://example.com/file')).toEqual('');
+  });
+
+  test('refuses what is not a URL', () => {
+    expect(normalizeHttpUrl('')).toEqual('');
+    expect(normalizeHttpUrl('not a link')).toEqual('');
+    expect(normalizeHttpUrl('https://')).toEqual('');
   });
 });

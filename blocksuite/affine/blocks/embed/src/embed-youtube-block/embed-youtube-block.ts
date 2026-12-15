@@ -5,6 +5,7 @@ import type {
 } from '@blocksuite/affine-model';
 import { ImageProxyService } from '@blocksuite/affine-shared/adapters';
 import { ThemeProvider } from '@blocksuite/affine-shared/services';
+import { normalizeHttpUrl } from '@blocksuite/affine-shared/utils';
 import { BlockSelection } from '@blocksuite/std';
 import { html, nothing } from 'lit';
 import { property, state } from 'lit/decorators.js';
@@ -27,11 +28,9 @@ export class EmbedYoutubeBlockComponent extends EmbedBlockComponent<
   override _cardStyle: (typeof EmbedYoutubeStyles)[number] = 'video';
 
   open = () => {
-    let link = this.model.props.url;
-    if (!link.match(/^[a-zA-Z]+:\/\//)) {
-      link = 'https://' + link;
-    }
-    window.open(link, '_blank');
+    const link = normalizeHttpUrl(this.model.props.url);
+    if (!link) return;
+    window.open(link, '_blank', 'noopener,noreferrer');
   };
 
   refreshData = () => {
