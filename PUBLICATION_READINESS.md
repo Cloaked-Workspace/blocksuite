@@ -121,8 +121,8 @@ and `src/utils/url.ts` with their compiled `.js`, `.js.map` and `.d.ts.map`
 (and `url.d.ts`, which gains the new export). The URL unit spec is not
 published. An incremental build and a forced rebuild, with every `dist`
 removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin, produced
-byte-identical tarballs and SBOMs (2026-12-15); cross-platform agreement comes
-from the next CI run. One transformation count moved: compiled JavaScript
+byte-identical tarballs and SBOMs (2026-12-15), and Linux CI on #9 printed the
+same value. One transformation count moved: compiled JavaScript
 specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
