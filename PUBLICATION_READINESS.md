@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Fifty-six files carry fork patches,
+The imported tree is no longer what gets built. Sixty-eight files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`fd4b3d159be912859677a74b2bf0846a6d41ae85`. Three bound the polynomial regular
+`f4f019e014c9c72c2443e26592b86fd14699df6d`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -58,11 +58,14 @@ backport AFFiNE's priority-queue fix, which landed after `v0.27.4` was tagged;
 thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
 move could have changed (one, `framework/std/package.json`, also carries the
 drag-and-drop pin); six make four embed cards open only http(s) links (one,
-`affine/shared/src/utils/url.ts`, also carries a regular-expression bound).
-The first four were carried onto `v0.27.4` without conflict.
+`affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
+twelve make the whiteboard and its toolbar menus usable with touch and Apple
+Pencil on iPad Safari, two of them new unit tests. The first four were carried
+onto `v0.27.4` without conflict, and the iPad patches were merged onto it
+without conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those nine commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twelve commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -111,7 +114,7 @@ and Linux CI on #7 printed the same value.
 Every transformation count is unchanged from the table below, and the 70 tarballs
 total 5.3 MB. The name mapping is unchanged.
 
-The current digest is
+The embed-link fix moved it to
 `e4043153fa316a90779cd46d96d241d2b3479dfca0161fa2d995c365d9a2566a`, with SBOM
 SHA-256 `036e317d8b65a8c99ceb60335665778f6809c4ff22d67c61978cdcb8885be3ed`, for
 `0.27.0-cw.3`: the embed-link fix plus the version. Apart from the version in
@@ -124,6 +127,30 @@ removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin, produced
 byte-identical tarballs and SBOMs (2026-12-15), and Linux CI on #9 printed the
 same value. One transformation count moved: compiled JavaScript
 specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
+
+On #8, before the embed-link fix reached it, the iPad patches moved the
+`0.27.0-cw.2` digest twice. Merging the touch and render patches gave
+`1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df` (SBOM SHA-256
+`02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`), built from
+clean in a fresh worktree on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin, and Linux CI on #8 printed the same value. The touch fix for the mind map
+and template menus then gave
+`6faa1eab96c9c3d06937423eaac671b808d3100db6a4a3e2357a13b313cb7392` (SBOM SHA-256
+`2a3d844f3d80b319dc99518d837a5a79bc3cc5e714221286fff3aa141e9eee21`), changing
+exactly the three tarballs it touches: `blocksuite-affine-gfx-mindmap`,
+`blocksuite-affine-gfx-template` and
+`blocksuite-affine-widget-edgeless-toolbar`. Neither value is current: both
+predate `0.27.0-cw.3`.
+
+The current digest is
+`32ae4c64bdedc90bed54a1124f1a21129140376e4a032eb1473e200c2c097e9f`, with SBOM
+SHA-256 `67ed841d3b07a415bac668fcf0f9a2f00bb69b8e138f9b99cb4235a71da825e7`, for
+`0.27.0-cw.3` with the iPad patches merged onto the embed-link fix (#8). That
+build was incremental, on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin; cross-platform agreement on the new value comes from the next CI run. One
+transformation count moved again: compiled JavaScript specifiers, 3,718 to
+3,720, because the mind map menu and the template panel now import `Bound` as a
+value rather than only as a type.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the

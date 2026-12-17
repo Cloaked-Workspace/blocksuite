@@ -40,7 +40,7 @@ const sourceScope = '@blocksuite/';
 // reviewer can still verify the import mechanically and see exactly what the
 // fork changed on top of it.
 const upstreamSubtreeSha = '044535822a52dc3134ef70d994901828db35c1ac';
-const patchedSubtreeSha = 'fd4b3d159be912859677a74b2bf0846a6d41ae85';
+const patchedSubtreeSha = 'f4f019e014c9c72c2443e26592b86fd14699df6d';
 const distributionScope = '@cloaked-workspace/';
 const distributionVersion = '0.27.0-cw.3';
 const scopeStage = join(stageRoot, 'node_modules', '@cloaked-workspace');

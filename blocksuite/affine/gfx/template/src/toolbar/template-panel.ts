@@ -12,7 +12,7 @@ import {
   stopPropagation,
 } from '@blocksuite/affine-shared/utils';
 import { EdgelessDraggableElementController } from '@blocksuite/affine-widget-edgeless-toolbar';
-import type { Bound } from '@blocksuite/global/gfx';
+import { Bound } from '@blocksuite/global/gfx';
 import { WithDisposable } from '@blocksuite/global/lit';
 import type { BlockComponent } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
@@ -191,6 +191,31 @@ export class EdgelessTemplatePanel extends WithDisposable(LitElement) {
       display: block;
     }
 
+    /* Touch screens: no hover tooltips and no pointer to follow a drag, so
+       show each template's name and insert it on tap. */
+    .touch .template-item {
+      height: auto;
+    }
+    .touch .template-item > svg,
+    .touch .template-item img.template-preview {
+      height: 80px;
+    }
+    .template-name {
+      padding: 2px 4px 4px;
+      font-size: 11px;
+      line-height: 13px;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--affine-text-secondary-color);
+    }
+    .template-empty {
+      padding: 24px 10px;
+      font-size: 13px;
+      color: var(--affine-text-secondary-color);
+    }
+
     .arrow {
       bottom: 0;
       position: absolute;
@@ -276,6 +301,15 @@ export class EdgelessTemplatePanel extends WithDisposable(LitElement) {
 
   get gfx() {
     return this.edgeless.std.get(GfxControllerIdentifier);
+  }
+
+  private readonly _touch =
+    typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+  /** Touch screens: insert the template in the middle of the view. */
+  private _insertOnTap(template: Template) {
+    const { x, y, w, h } = this.gfx.viewport.viewportBounds;
+    this._insertTemplate(template, new Bound(x, y, w, h)).catch(console.error);
   }
 
   private async _insertTemplate(template: Template, bound: Bound) {
@@ -421,7 +455,7 @@ export class EdgelessTemplatePanel extends WithDisposable(LitElement) {
         </div>
         <div class="template-viewport">
           <div class="template-scrollcontent" data-scrollable>
-            <div class="template-list">
+            <div class="template-list ${this._touch ? 'touch' : ''}">
               ${
                 this._loading
                   ? html`<affine-template-loading
@@ -463,19 +497,31 @@ export class EdgelessTemplatePanel extends WithDisposable(LitElement) {
                               opacity: isBeingDragged ? '0' : '1',
                             })}
                             data-hover-text="Add"
-                            @mousedown=${(e: MouseEvent) =>
-                              this.draggableController.onMouseDown(e, {
-                                data: template,
-                                preview,
-                              })}
-                            @touchstart=${(e: TouchEvent) => {
-                              this.draggableController.onTouchStart(e, {
-                                data: template,
-                                preview,
-                              });
-                            }}
+                            @mousedown=${this._touch
+                              ? nothing
+                              : (e: MouseEvent) =>
+                                  this.draggableController.onMouseDown(e, {
+                                    data: template,
+                                    preview,
+                                  })}
+                            @touchstart=${this._touch
+                              ? nothing
+                              : (e: TouchEvent) => {
+                                  this.draggableController.onTouchStart(e, {
+                                    data: template,
+                                    preview,
+                                  });
+                                }}
+                            @click=${this._touch
+                              ? () => this._insertOnTap(template)
+                              : nothing}
                           >
                             ${preview}
+                            ${this._touch && template.name
+                              ? html`<div class="template-name">
+                                  ${template.name}
+                                </div>`
+                              : nothing}
                             ${
                               template === this._loadingTemplate
                                 ? html`<affine-template-loading></affine-template-loading>`
@@ -497,6 +543,9 @@ export class EdgelessTemplatePanel extends WithDisposable(LitElement) {
                       }
                     )
               }
+              ${!this._loading && !_templates.length
+                ? html`<div class="template-empty">No templates available</div>`
+                : nothing}
             </div>
           </div>
           <overlay-scrollbar></overlay-scrollbar>

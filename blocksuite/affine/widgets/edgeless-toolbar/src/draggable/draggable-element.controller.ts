@@ -284,11 +284,21 @@ export class EdgelessDraggableElementController<
         this._onDragMove(touchResolver(e));
       };
       const onTouchEnd = (_: TouchEvent) => {
+        // The prevented touchstart also suppresses the click a tap would
+        // produce, so a tap on a draggable toolbar item could never reach its
+        // button (the mind map and template piles never opened their menus).
+        // Deliver that click when the touch was a tap rather than a drag.
+        const { element, startTime, validMoved } = this.info;
+        const tapped =
+          !validMoved &&
+          !this.options.clickToDrag &&
+          Date.now() - startTime < (this.options.clickThreshold ?? 1500);
         const finished = this._onDragEnd();
         if (finished) {
           edgeless.host.removeEventListener('touchmove', onTouchMove);
           window.removeEventListener('touchend', onTouchEnd);
         }
+        if (tapped) element.click();
       };
       edgeless.host.addEventListener('touchmove', onTouchMove);
       window.addEventListener('touchend', onTouchEnd);
