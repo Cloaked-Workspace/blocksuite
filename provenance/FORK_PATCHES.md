@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`c0a60f32f80970dd7b5329ed0027bdca7cb38de8`.
+`f4f019e014c9c72c2443e26592b86fd14699df6d`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the eleven commits listed here.
+verify `04453582…` against upstream, then review the twelve commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -163,6 +163,34 @@ AFFiNE is still on zod 3, so this patch has no upstream counterpart. Every
 re-import must carry it: rebase both commits, then let the TypeScript build
 and the pinned tests find any zod 3 usage the new upstream added.
 
+## `3ac9d5aa578173677a72ffb07acd31fc54ea2adf` — open embed card links only over http(s)
+
+The YouTube, Loom, Figma and GitHub embed cards opened their stored `url` with
+`window.open(link, '_blank')` after checking only `/^[a-zA-Z]+:\/\//`. Any
+editor of a shared document can set that URL, and `javascript://x/%0a<code>`
+passes the check; without `noopener` the new window inherits the opener's
+origin and runs the script as whoever double-clicks the card. Reported as F3
+in CW's security review of 2026-12-14.
+
+| File | Change |
+|---|---|
+| `affine/shared/src/utils/url.ts` | add `normalizeHttpUrl`: `normalizeUrl`, returning '' unless the result is an absolute `http:` or `https:` URL |
+| `affine/shared/src/__tests__/utils/url.unit.spec.ts` | cover it, including the reported payload |
+| `affine/blocks/embed/src/embed-{youtube,loom,figma,github}-block/embed-*-block.ts` | `open` uses it, does nothing on '', and opens with `noopener,noreferrer` |
+
+The bookmark block, the link preview, the inline link and the footnote node
+already pass the URL through `normalizeUrl` (and the last two through
+`isValidUrl`), which refuses `javascript:`, so they are left as they are. Left
+too: the iframe embed's `open`, which opens its stored URL with
+`noopener,noreferrer` but no scheme check; the GitHub card's assignee link,
+which always opens `https://www.github.com/…`; and the attachment block's
+`blob:` URL, which the block creates itself.
+
+AFFiNE `v0.27.4` has the same code, and so did `canary` on 2026-12-15, so the
+patch has no upstream counterpart yet. A re-import should check whether
+upstream changed these four `open` methods, and drop or rebase the patch
+accordingly.
+
 ## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
 
 Found with the iPad lab (`scripts/ipad-lab/`) on an iPad Pro 11-inch M4 with
@@ -223,7 +251,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 ## Upstream status
 
-The first five patches and the three iPad patches are candidates to propose upstream, which would remove the need to
-carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
-AI-generated security reports, so any submission must be authored and verified
-by a maintainer of this fork.
+The first five patches, the embed-link patch and the three iPad patches are
+candidates to propose upstream, which would remove the need to carry them.
+Nothing has been submitted. AFFiNE's `SECURITY.md` declines AI-generated
+security reports, so any submission must be authored and verified by a
+maintainer of this fork.

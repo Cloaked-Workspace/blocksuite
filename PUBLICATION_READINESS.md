@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Sixty-three files carry fork patches,
+The imported tree is no longer what gets built. Sixty-eight files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`c0a60f32f80970dd7b5329ed0027bdca7cb38de8`. Three bound the polynomial regular
+`f4f019e014c9c72c2443e26592b86fd14699df6d`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -57,13 +57,15 @@ drag-and-drop plugins so a consumer resolves a single drag-and-drop core; three
 backport AFFiNE's priority-queue fix, which landed after `v0.27.4` was tagged;
 thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
 move could have changed (one, `framework/std/package.json`, also carries the
-drag-and-drop pin); twelve make the whiteboard and its toolbar menus usable with
-touch and Apple Pencil on iPad Safari, two of them new unit tests. The first four were carried onto
-`v0.27.4` without conflict, and the iPad patches were merged onto it without
-conflict.
+drag-and-drop pin); six make four embed cards open only http(s) links (one,
+`affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
+twelve make the whiteboard and its toolbar menus usable with touch and Apple
+Pencil on iPad Safari, two of them new unit tests. The first four were carried
+onto `v0.27.4` without conflict, and the iPad patches were merged onto it
+without conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those eleven commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twelve commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -101,7 +103,7 @@ The restored vitest config and the new tests are not published. That build was a
 forced rebuild on macOS, Node 22.23.1, inside the pin; cross-platform agreement
 on the new value comes from the next CI run.
 
-Before the iPad patches the digest was
+The zod 4.6 move moved it to
 `936f878ee6c7eccbac444462a265d2aa4eda0ad2535727bea3367e30ec39854b`, with SBOM
 SHA-256 `32dfa7b982b60d3ea3eefdddb70f86c845fdea44ef20373bd0073b3e327493e7`, for
 `0.27.0-cw.2`: the zod 4.6 move plus the version, which is written into every
@@ -109,26 +111,46 @@ package and so changes every tarball. Two consecutive builds on macOS, Node
 22.23.1 and npm 10.9.8, inside the pin, produced it identically (2026-10-26),
 and Linux CI on #7 printed the same value.
 
-Merging the iPad touch and render patches moved it to
-`1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df`, with SBOM
-SHA-256 `02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`. That
-build ran in a fresh worktree with no `dist` or `tsconfig.tsbuildinfo`, so from
-clean, on macOS with Node 22.23.1 and npm 10.9.8, inside the pin, and Linux CI
-on #8 printed the same value.
-
-The current digest is
-`6faa1eab96c9c3d06937423eaac671b808d3100db6a4a3e2357a13b313cb7392`, with SBOM
-SHA-256 `2a3d844f3d80b319dc99518d837a5a79bc3cc5e714221286fff3aa141e9eee21`,
-after the touch fix for the mind map and template menus (#8). Compared with the
-`1e033668…` artifacts, exactly three tarballs changed:
-`blocksuite-affine-gfx-mindmap`, `blocksuite-affine-gfx-template` and
-`blocksuite-affine-widget-edgeless-toolbar`, the three packages the patch
-touches. That build was incremental, on macOS with Node 22.23.1 and npm 10.9.8,
-inside the pin; cross-platform agreement on the new value comes from the next CI
-run.
-
 Every transformation count is unchanged from the table below, and the 70 tarballs
 total 5.3 MB. The name mapping is unchanged.
+
+The embed-link fix moved it to
+`e4043153fa316a90779cd46d96d241d2b3479dfca0161fa2d995c365d9a2566a`, with SBOM
+SHA-256 `036e317d8b65a8c99ceb60335665778f6809c4ff22d67c61978cdcb8885be3ed`, for
+`0.27.0-cw.3`: the embed-link fix plus the version. Apart from the version in
+every `package.json`, exactly two tarballs changed, `blocksuite-affine-block-embed`
+and `blocksuite-affine-shared`, and in them exactly the four embed-card sources
+and `src/utils/url.ts` with their compiled `.js`, `.js.map` and `.d.ts.map`
+(and `url.d.ts`, which gains the new export). The URL unit spec is not
+published. An incremental build and a forced rebuild, with every `dist`
+removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin, produced
+byte-identical tarballs and SBOMs (2026-12-15), and Linux CI on #9 printed the
+same value. One transformation count moved: compiled JavaScript
+specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
+
+On #8, before the embed-link fix reached it, the iPad patches moved the
+`0.27.0-cw.2` digest twice. Merging the touch and render patches gave
+`1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df` (SBOM SHA-256
+`02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`), built from
+clean in a fresh worktree on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin, and Linux CI on #8 printed the same value. The touch fix for the mind map
+and template menus then gave
+`6faa1eab96c9c3d06937423eaac671b808d3100db6a4a3e2357a13b313cb7392` (SBOM SHA-256
+`2a3d844f3d80b319dc99518d837a5a79bc3cc5e714221286fff3aa141e9eee21`), changing
+exactly the three tarballs it touches: `blocksuite-affine-gfx-mindmap`,
+`blocksuite-affine-gfx-template` and
+`blocksuite-affine-widget-edgeless-toolbar`. Neither value is current: both
+predate `0.27.0-cw.3`.
+
+The current digest is
+`32ae4c64bdedc90bed54a1124f1a21129140376e4a032eb1473e200c2c097e9f`, with SBOM
+SHA-256 `67ed841d3b07a415bac668fcf0f9a2f00bb69b8e138f9b99cb4235a71da825e7`, for
+`0.27.0-cw.3` with the iPad patches merged onto the embed-link fix (#8). That
+build was incremental, on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin; cross-platform agreement on the new value comes from the next CI run. One
+transformation count moved again: compiled JavaScript specifiers, 3,718 to
+3,720, because the mind map menu and the template panel now import `Bound` as a
+value rather than only as a type.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -243,6 +265,24 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-15 for the embed-link fix (`0.27.0-cw.3`), Node 22.23.1:
+
+- Node 22.23.1 / Yarn 4.13.0 install: PASS, `--immutable`; `yarn.lock` unchanged.
+- TypeScript build: PASS, 70 projects.
+- Node/happy-dom unit tests: PASS, 56 files / 584 tests. The URL spec adds 4
+  tests for `normalizeHttpUrl`, including the reported payload.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Two `yarn build:packages` runs, incremental and forced: identical digest,
+  above. One transformation count moved: compiled JavaScript specifiers
+  3,714 to 3,718, the four new `affine-shared/utils` imports. A build of
+  `c72c2fb2` in the same environment reproduced the `936f878e…` digest of
+  `0.27.0-cw.2` as the baseline for that comparison.
+- `yarn verify:consumer`: PASS, 400 packages. The esbuild editor bundle is
+  2.42 MB.
+- `yarn verify:consumer:app`: PASS, no console errors.
+- Not re-run: `scripts/verify-cw-app.mjs`. CW re-vendors these artifacts and
+  runs its own suite on that change instead.
 
 Re-run on 2026-10-26 for the zod 4.6 move (`0.27.0-cw.2`), Node 22.23.1:
 

@@ -77,6 +77,21 @@ export function normalizeUrl(str: string) {
 }
 
 /**
+ * `normalizeUrl`, narrowed to absolute http(s) URLs: returns '' for anything
+ * else. Use it before opening a link taken from document content, which any
+ * editor can set, so that no other scheme (`javascript:` above all) ever
+ * reaches `window.open`.
+ */
+export function normalizeHttpUrl(str: string) {
+  const link = normalizeUrl(str);
+  const url = toURL(link);
+  if (!url || (url.protocol !== 'http:' && url.protocol !== 'https:')) {
+    return '';
+  }
+  return link;
+}
+
+/**
  * Assume user will input a url, we just need to check if it is valid.
  *
  * For more detail see https://www.ietf.org/rfc/rfc1738.txt
