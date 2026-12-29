@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`c8936d403e3a8f0ea97a64a76b10c6fdca996266`.
+`f74b753b418cd0e553c70f3a7bdf778198014e64`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the thirteen commits listed here.
+verify `04453582…` against upstream, then review the fourteen commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -214,6 +214,22 @@ The integration tests are not part of `yarn test:unit:browser`; run them from
 AFFiNE `v0.27.4` has the same code, and so did `canary` on 2026-12-29, so the
 patch has no upstream counterpart yet.
 
+## `e4eeabd684dc567d1edd4e5529e149352ced659f` — wait only for the selected blocks
+
+Every selection change, so every typed character, awaited `host.updateComplete`.
+That promise visits every block of the document. `RangeBinding` now awaits the
+blocks that hold the selection. It still awaits the whole host when one of them
+is not mounted, or when the host or an ancestor block has an update pending that
+could mount, move or remove it.
+
+| File | Change |
+|---|---|
+| `framework/std/src/inline/range/range-binding.ts` | the two selection handlers wait through `_waitForSelectedBlocks`; the composition handlers are unchanged |
+| `integration-test/src/__tests__/main/text-selection.spec.ts` | new: the caret after typing, split, merge, undo, typing over several blocks, a remote edit, a new block and a move; and typing does not visit other blocks |
+
+All of those tests except the last also pass on the code before the patch.
+AFFiNE `v0.27.4` has the same code.
+
 ## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
 
 Found with the iPad lab (`scripts/ipad-lab/`) on an iPad Pro 11-inch M4 with
@@ -274,8 +290,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 ## Upstream status
 
-The first five patches, the embed-link patch, the long-document patch and the
-three iPad patches are candidates to propose upstream, which would remove the
+The first five patches, the embed-link patch, the two long-document
+patches and the three iPad patches are candidates to propose upstream, which would remove the
 need to carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
 AI-generated security reports, so any submission must be authored and verified
 by a maintainer of this fork.
