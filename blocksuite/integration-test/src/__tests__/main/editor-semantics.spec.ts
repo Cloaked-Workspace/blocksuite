@@ -372,3 +372,53 @@ describe('slash-menu action semantics', () => {
     expect(richText.inlineEditor.yTextString).toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 });
+
+describe('paragraph rendering when siblings change', () => {
+  const container = (id: string) =>
+    editor.host?.view
+      .getBlock(id)
+      ?.querySelector<HTMLElement>('.affine-paragraph-block-container');
+  const toggle = (id: string) =>
+    container(id)?.querySelector(
+      ':scope > .affine-paragraph-rich-text-wrapper blocksuite-toggle-button'
+    );
+
+  test('text paragraphs do not compute collapsed siblings', async () => {
+    const { noteId, paragraphId } = await createParagraph('text');
+    const view = editor.host?.view.getBlock(paragraphId) as unknown as {
+      collapsedSiblings: unknown[];
+    };
+    const siblings = vi.spyOn(view, 'collapsedSiblings', 'get');
+
+    doc.addBlock('affine:paragraph', { text: new Text('new') }, noteId);
+    await wait();
+
+    expect(siblings).not.toHaveBeenCalled();
+  });
+
+  test('headings still follow their siblings', async () => {
+    const { noteId, paragraphId } = await createParagraph('heading');
+    const paragraph = doc.getBlock(paragraphId)!.model as ParagraphBlockModel;
+    expect(toggle(paragraphId)).toBeNull();
+
+    doc.updateBlock(paragraph, { type: 'h1' });
+    await wait();
+    expect(container(paragraphId)?.dataset.hasCollapsedSiblings).toBe('false');
+    expect(toggle(paragraphId)).toBeNull();
+
+    const siblingId = doc.addBlock('affine:paragraph', {}, noteId);
+    await wait();
+    expect(container(paragraphId)?.dataset.hasCollapsedSiblings).toBe('true');
+    expect(toggle(paragraphId)).not.toBeNull();
+
+    const sibling = editor.host?.view.getBlock(siblingId) as HTMLElement;
+    doc.updateBlock(paragraph, { collapsed: true });
+    await wait();
+    expect(getComputedStyle(sibling).display).toBe('none');
+
+    doc.updateBlock(paragraph, { type: 'text', collapsed: false });
+    await wait();
+    expect(toggle(paragraphId)).toBeNull();
+    expect(getComputedStyle(sibling).display).not.toBe('none');
+  });
+});
