@@ -2,7 +2,7 @@ import type { BaseSelection, BlockModel } from '@blocksuite/store';
 import throttle from 'lodash-es/throttle';
 
 import { TextSelection } from '../../selection/index.js';
-import { EditorHost } from '../../view/index.js';
+import { BLOCK_ID_ATTR, EditorHost } from '../../view/index.js';
 import { isActiveInEditor } from './active.js';
 import { RANGE_SYNC_EXCLUDE_ATTR } from './consts.js';
 import type { RangeManager } from './range-manager.js';
@@ -173,7 +173,7 @@ export class RangeBinding {
       return;
     }
 
-    await this.host.updateComplete;
+    await this._waitForSelectedBlocks(this._getNativeSelectionBlockIds());
 
     const selection = document.getSelection();
     if (!selection) {
@@ -300,7 +300,9 @@ export class RangeBinding {
       return;
     }
     // wait for lit updated
-    this.host.updateComplete
+    this._waitForSelectedBlocks(
+      text ? [text.from.blockId, text.to?.blockId ?? text.from.blockId] : []
+    )
       .then(() => {
         const id = text?.blockId;
         const path = id && this._computePath(id);
@@ -329,6 +331,49 @@ export class RangeBinding {
         }
       })
       .catch(console.error);
+  };
+
+  private readonly _getNativeSelectionBlockIds = () => {
+    const selection = document.getSelection();
+    return [selection?.anchorNode, selection?.focusNode].map(node =>
+      node
+        ? getElement(node)
+            ?.closest(`[${BLOCK_ID_ATTR}]`)
+            ?.getAttribute(BLOCK_ID_ATTR)
+        : null
+    );
+  };
+
+  /**
+   * Waits until the given blocks are rendered.
+   *
+   * `host.updateComplete` visits every block of the document, which is too slow
+   * to do for each typed character. It is only needed when the block tree itself
+   * is about to change: a block is not mounted yet, or one of its ancestors has
+   * an update pending that could mount, move or remove it.
+   */
+  private readonly _waitForSelectedBlocks = async (
+    blockIds: (string | null | undefined)[]
+  ) => {
+    const waits: Promise<boolean>[] = [];
+    let settled = blockIds.length > 0 && !this.host.isUpdatePending;
+
+    for (const id of new Set(blockIds)) {
+      const block = id ? this.host.view.getBlock(id) : null;
+      const path = id && block?.isConnected ? this._computePath(id) : [];
+      settled &&=
+        path.length > 0 &&
+        path
+          .slice(0, -1)
+          .every(
+            ancestor =>
+              this.host.view.getBlock(ancestor)?.isUpdatePending === false
+          );
+      if (!settled || !block) break;
+      waits.push(block.updateComplete);
+    }
+
+    await (settled ? Promise.all(waits) : this.host.updateComplete);
   };
 
   private _prevTextSelection: {
