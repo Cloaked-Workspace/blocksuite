@@ -126,7 +126,7 @@ byte-identical tarballs and SBOMs (2026-12-15), and Linux CI on #9 printed the
 same value. One transformation count moved: compiled JavaScript
 specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
 
-The current digest is
+The long-document patch moved it to
 `6b655c901e135224cd8013c902a64065ca965d85055c7164b83054ac77ba6644` for
 `0.27.0-cw.4`: the long-document patch plus the version. Apart from the version
 in every `package.json`, exactly two tarballs changed,
@@ -135,6 +135,15 @@ in every `package.json`, exactly two tarballs changed,
 Linux, Node 22.24.0 (2026-12-29); the same environment reproduced the
 `e4043153…` digest of `0.27.0-cw.3` first. A build on macOS or on the exact
 `.nvmrc` version has not been made.
+
+The current digest is
+`5249de05eb88b257e93b47b0e128157d8f13b0e3325779122195a5685b00b7ab`, with SBOM
+SHA-256 `a0de585af5382f56d0ad66b502a63f4f36198c5d06a9fff069431f3c863b929c`, for
+`0.27.0-cw.5`: the caret patch plus the version. It comes from a forced rebuild
+with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-29). An
+incremental build gave another digest, because TypeScript ordered the members of
+one inferred union in `std-scope.d.ts` differently. Compare digests from forced
+rebuilds only.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -249,6 +258,17 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-29 for the caret patch (`0.27.0-cw.5`), in the same
+environment as the run below:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests: PASS, 56 files / 586 tests.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Integration tests in Chromium: 130 passed, 8 of them new, 2 skipped, 2 failed.
+  The failures are the same two in `snapshot.spec.ts`, for the same reason.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not re-run: `scripts/verify-cw-app.mjs`.
 
 Re-run on 2026-12-29 for the long-document patch (`0.27.0-cw.4`), Linux, Node
 22.24.0 and Chromium 1243 in place of the build Playwright pins:
