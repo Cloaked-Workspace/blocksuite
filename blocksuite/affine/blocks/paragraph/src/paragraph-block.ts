@@ -246,10 +246,13 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
     const collapsed = this.store.readonly
       ? this._readonlyCollapsed
       : this.model.props.collapsed;
-    const collapsedSiblings = this.collapsedSiblings;
+    const isHeading = type$.value.startsWith('h');
+    // Only headings collapse. This walks all siblings, so computing it for every
+    // paragraph makes one edit quadratic in the number of blocks.
+    const collapsedSiblings = isHeading ? this.collapsedSiblings : [];
 
     let style = html``;
-    if (this.model.props.type$.value.startsWith('h') && collapsed) {
+    if (isHeading && collapsed) {
       const collapsedSiblingStyles = collapsedSiblings
         .map(
           sibling => `
@@ -295,7 +298,9 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
           'highlight-comment': this.isCommentHighlighted,
         })}
         style="${textAlignStyle}"
-        data-has-collapsed-siblings="${collapsedSiblings.length > 0}"
+        data-has-collapsed-siblings=${
+          isHeading ? collapsedSiblings.length > 0 : nothing
+        }
       >
         <div
           class=${classMap({

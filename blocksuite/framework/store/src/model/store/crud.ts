@@ -8,17 +8,25 @@ import type { YBlock } from '../block/types.js';
 import { internalPrimitives } from '../block/zod.js';
 
 export class DocCRUD {
+  private _rootId: string | null = null;
+
   get root(): string | null {
+    // Every block's render and parent lookup reads the root, so scanning all
+    // blocks each time makes one edit quadratic in the size of the document.
+    if (
+      this._rootId !== null &&
+      this._isRoot(this._yBlocks.get(this._rootId))
+    ) {
+      return this._rootId;
+    }
+
     let rootId: string | null = null;
     this._yBlocks.forEach(yBlock => {
-      const flavour = yBlock.get('sys:flavour') as string;
-      const schema = this._schema.flavourSchemaMap.get(flavour);
-      if (!schema) return;
-
-      if (schema.model.role === 'root') {
+      if (this._isRoot(yBlock)) {
         rootId = yBlock.get('sys:id') as string;
       }
     });
+    this._rootId = rootId;
     return rootId;
   }
 
@@ -26,6 +34,12 @@ export class DocCRUD {
     private readonly _yBlocks: Y.Map<YBlock>,
     private readonly _schema: Schema
   ) {}
+
+  private _isRoot(yBlock: YBlock | undefined) {
+    if (!yBlock) return false;
+    const flavour = yBlock.get('sys:flavour') as string;
+    return this._schema.flavourSchemaMap.get(flavour)?.model.role === 'root';
+  }
 
   private _getSiblings<T>(
     id: string,

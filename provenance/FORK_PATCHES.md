@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`f4f019e014c9c72c2443e26592b86fd14699df6d`.
+`c8936d403e3a8f0ea97a64a76b10c6fdca996266`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twelve commits listed here.
+verify `04453582…` against upstream, then review the thirteen commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -191,6 +191,29 @@ patch has no upstream counterpart yet. A re-import should check whether
 upstream changed these four `open` methods, and drop or rebase the patch
 accordingly.
 
+## `26e6db54a3aa3e9d146af6ffc627e9ce3880b102` — keep long documents responsive
+
+Pressing Enter re-renders every block of the note, and two reads made during
+each of those renders were themselves linear in the number of blocks, so one
+edit was quadratic in the length of the document.
+
+| File | Change |
+|---|---|
+| `framework/store/src/model/store/crud.ts` | `DocCRUD.root` remembers the root's id and scans all blocks again only when that block is gone or no longer has the root role |
+| `affine/blocks/paragraph/src/paragraph-block.ts` | compute collapsed siblings for headings only; text paragraphs no longer carry `data-has-collapsed-siblings`, which only styles a heading's icon |
+| `framework/store/src/__tests__/collection.unit.spec.ts` | the root is found again after removal and replacement, and is not scanned for once known |
+| `integration-test/src/__tests__/main/editor-semantics.spec.ts` | headings still follow their siblings, text paragraphs do not look at theirs |
+
+One behaviour differs for a document that breaks the schema by holding two
+root blocks: `root` used to return whichever came last at each read, and now
+keeps returning the first one it found while that block exists.
+
+The integration tests are not part of `yarn test:unit:browser`; run them from
+`blocksuite/integration-test` with `vitest run --browser=chromium`.
+
+AFFiNE `v0.27.4` has the same code, and so did `canary` on 2026-12-29, so the
+patch has no upstream counterpart yet.
+
 ## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
 
 Found with the iPad lab (`scripts/ipad-lab/`) on an iPad Pro 11-inch M4 with
@@ -251,8 +274,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 ## Upstream status
 
-The first five patches, the embed-link patch and the three iPad patches are
-candidates to propose upstream, which would remove the need to carry them.
-Nothing has been submitted. AFFiNE's `SECURITY.md` declines AI-generated
-security reports, so any submission must be authored and verified by a
-maintainer of this fork.
+The first five patches, the embed-link patch, the long-document patch and the
+three iPad patches are candidates to propose upstream, which would remove the
+need to carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
+AI-generated security reports, so any submission must be authored and verified
+by a maintainer of this fork.
