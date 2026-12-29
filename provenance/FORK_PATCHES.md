@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`2190dda29c40b099f494c30fe1d22fe32aa11433`.
+`cbdfd1b4f00393734800be70c4345c1990163b24`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the ten commits listed here.
+verify `04453582…` against upstream, then review the eleven commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -214,6 +214,22 @@ The integration tests are not part of `yarn test:unit:browser`; run them from
 AFFiNE `v0.27.4` has the same code, and so did `canary` on 2026-12-29, so the
 patch has no upstream counterpart yet.
 
+## `e4eeabd684dc567d1edd4e5529e149352ced659f` — wait only for the selected blocks
+
+Every selection change, so every typed character, awaited `host.updateComplete`.
+That promise visits every block of the document. `RangeBinding` now awaits the
+blocks that hold the selection. It still awaits the whole host when one of them
+is not mounted, or when the host or an ancestor block has an update pending that
+could mount, move or remove it.
+
+| File | Change |
+|---|---|
+| `framework/std/src/inline/range/range-binding.ts` | the two selection handlers wait through `_waitForSelectedBlocks`; the composition handlers are unchanged |
+| `integration-test/src/__tests__/main/text-selection.spec.ts` | new: the caret after typing, split, merge, undo, typing over several blocks, a remote edit, a new block and a move; and typing does not visit other blocks |
+
+All of those tests except the last also pass on the code before the patch.
+AFFiNE `v0.27.4` has the same code.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -222,7 +238,7 @@ without conflict. Upstream had not touched any of the lines they change.
 
 ## Upstream status
 
-The first five patches, the embed-link patch and the long-document patch are candidates to propose
-upstream, which would remove the need to carry them. Nothing has been
+The first five patches, the embed-link patch and the two long-document patches are candidates to
+propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated security reports, so
 any submission must be authored and verified by a maintainer of this fork.
