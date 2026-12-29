@@ -457,6 +457,41 @@ describe('addBlock', () => {
   });
 });
 
+describe('root', () => {
+  it('follows the root block when it is removed and replaced', () => {
+    const doc = createTestDoc();
+    expect(doc.root).toBeNull();
+
+    const root = createRoot(doc);
+    const noteId = doc.addBlock('affine:note', {}, root.id);
+    expect(doc.root?.id).toBe(root.id);
+    expect(doc.getParent(noteId)?.id).toBe(root.id);
+
+    // `deleteBlock` refuses the root, but a remote update can remove it.
+    doc.doc.yBlocks.delete(root.id);
+    expect(doc.root).toBeNull();
+    expect(doc.getParent(noteId)).toBeNull();
+
+    const replacement = createRoot(doc);
+    expect(replacement.id).not.toBe(root.id);
+    expect(doc.root?.id).toBe(replacement.id);
+  });
+
+  it('does not scan every block once the root is known', () => {
+    const doc = createTestDoc();
+    const root = createRoot(doc);
+    const noteId = doc.addBlock('affine:note', {}, root.id);
+    expect(doc.root?.id).toBe(root.id);
+
+    const yBlocks = doc.doc.yBlocks;
+    const scan = vi.spyOn(yBlocks, 'forEach');
+    expect(doc.root?.id).toBe(root.id);
+    expect(doc.getParent(noteId)?.id).toBe(root.id);
+    expect(scan).not.toHaveBeenCalled();
+    scan.mockRestore();
+  });
+});
+
 describe('deleteBlock', () => {
   it('delete children recursively by default', () => {
     const doc = createTestDoc();
