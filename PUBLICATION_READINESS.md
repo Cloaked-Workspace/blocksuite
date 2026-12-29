@@ -112,7 +112,7 @@ and Linux CI on #7 printed the same value.
 Every transformation count is unchanged from the table below, and the 70 tarballs
 total 5.3 MB. The name mapping is unchanged.
 
-The current digest is
+The embed-link fix moved it to
 `e4043153fa316a90779cd46d96d241d2b3479dfca0161fa2d995c365d9a2566a`, with SBOM
 SHA-256 `036e317d8b65a8c99ceb60335665778f6809c4ff22d67c61978cdcb8885be3ed`, for
 `0.27.0-cw.3`: the embed-link fix plus the version. Apart from the version in
@@ -125,6 +125,16 @@ removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin, produced
 byte-identical tarballs and SBOMs (2026-12-15), and Linux CI on #9 printed the
 same value. One transformation count moved: compiled JavaScript
 specifiers, 3,714 to 3,718, for the four new `affine-shared/utils` imports.
+
+The current digest is
+`6b655c901e135224cd8013c902a64065ca965d85055c7164b83054ac77ba6644` for
+`0.27.0-cw.4`: the long-document patch plus the version. Apart from the version
+in every `package.json`, exactly two tarballs changed,
+`blocksuite-affine-block-paragraph` and `blocksuite-store`, and in them only
+`paragraph-block.ts` and `crud.ts` with their compiled output. It was built on
+Linux, Node 22.24.0 (2026-12-29); the same environment reproduced the
+`e4043153…` digest of `0.27.0-cw.3` first. A build on macOS or on the exact
+`.nvmrc` version has not been made.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -239,6 +249,18 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-29 for the long-document patch (`0.27.0-cw.4`), Linux, Node
+22.24.0 and Chromium 1243 in place of the build Playwright pins:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests: PASS, 56 files / 586 tests, 2 of them new.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Integration tests in Chromium: 122 passed, 2 skipped, 2 failed. Both failures
+  are in `snapshot.spec.ts`, which downloads its input from
+  `test.affineassets.com`; that host was blocked here.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not re-run: `scripts/verify-cw-app.mjs`.
 
 Re-run on 2026-12-15 for the embed-link fix (`0.27.0-cw.3`), Node 22.23.1:
 
