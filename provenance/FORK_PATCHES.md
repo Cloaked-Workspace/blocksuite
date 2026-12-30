@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`f74b753b418cd0e553c70f3a7bdf778198014e64`.
+`2b21bf108930f46f8d35916a42506e1d5aa65dfc`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the fourteen commits listed here.
+verify `04453582…` against upstream, then review the fifteen commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -230,6 +230,30 @@ could mount, move or remove it.
 All of those tests except the last also pass on the code before the patch.
 AFFiNE `v0.27.4` has the same code.
 
+## `e3df3fff838a339a56e7c343ecc7715e0b032111` — show that an image is being uploaded
+
+An image from the slash menu or a drop appeared only when its upload had
+finished, and a pasted one was a grey card without a spinner. The block is now
+added first and uploaded after. Until then it shows the local file with a
+spinner and a text, and afterwards it keeps that picture instead of downloading
+it again. If the upload fails it shows an error card.
+
+| File | Change |
+|---|---|
+| `affine/shared/src/utils/block-upload.ts` | new: the uploads of this tab, in memory per document. Writes the blob id outside the undo history, and only to a block that exists; for a block that was undone or deleted it waits for a redo or undo to bring it back |
+| `affine/shared/src/adapters/middlewares/upload.ts` | pasted files go through it. The upload is no longer aborted when the block's view is removed, which also happened when the block was moved |
+| `affine/components/src/resource/resource.ts` | `showLocalBlob` and `clearUrl` |
+| `affine/blocks/image/src/utils.ts` | `addSiblingImageBlocks`, `addImageBlocks` and `addImages` read the image size, add the blocks, and return before the upload is done |
+| `affine/blocks/image/src/{image-block,image-edgeless-block}.ts`, `components/{page-image-block,image-loading}.ts` | show the upload |
+| `affine/blocks/image/src/{image-block-config,view,index}.ts`, `package.json` | `ImageViewExtension` takes `getText(key)` for the texts `image`, `uploading` and `uploadFailed`; the package now depends on `zod` |
+| `integration-test/src/__tests__/main/image-upload.spec.ts` | new |
+
+While the upload runs, and after one that failed or was cut off by closing the
+tab, the document holds an image block without a `sourceId`. Pasting already
+did that; inserting from the menu and dropping now do too.
+
+AFFiNE `v0.27.4` has the same code.
+
 ## `66ed6f6128bdac68cc07341f490feba1335849d6` — make whiteboard taps work with touch and Apple Pencil
 
 Found with the iPad lab (`scripts/ipad-lab/`) on an iPad Pro 11-inch M4 with
@@ -290,8 +314,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 ## Upstream status
 
-The first five patches, the embed-link patch, the two long-document
-patches and the three iPad patches are candidates to propose upstream, which would remove the
-need to carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
+The first five patches, the embed-link patch, the two long-document patches, the
+image-upload patch and the three iPad patches are candidates to propose upstream,
+which would remove the need to carry them. Nothing has been submitted. AFFiNE's `SECURITY.md` declines
 AI-generated security reports, so any submission must be authored and verified
 by a maintainer of this fork.

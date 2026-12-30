@@ -1,6 +1,5 @@
 import { CaptionedBlockComponent } from '@blocksuite/affine-components/caption';
 import { whenHover } from '@blocksuite/affine-components/hover';
-import { LoadingIcon } from '@blocksuite/affine-components/icons';
 import { Peekable } from '@blocksuite/affine-components/peek';
 import { ResourceController } from '@blocksuite/affine-components/resource';
 import type { ImageBlockModel } from '@blocksuite/affine-model';
@@ -9,12 +8,9 @@ import {
   BlockElementCommentManager,
   ToolbarRegistryIdentifier,
 } from '@blocksuite/affine-shared/services';
-import { formatSize } from '@blocksuite/affine-shared/utils';
 import { IS_MOBILE } from '@blocksuite/global/env';
-import { BrokenImageIcon, ImageIcon } from '@blocksuite/icons/lit';
 import { BlockSelection } from '@blocksuite/std';
 import { computed } from '@preact/signals-core';
-import { cssVarV2 } from '@toeverything/theme/v2';
 import { html } from 'lit';
 import { query } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
@@ -25,6 +21,8 @@ import {
   copyImageBlob,
   downloadImageBlob,
   refreshData,
+  resolveImageState,
+  subscribeUpload,
   turnImageIntoCardView,
 } from './utils';
 
@@ -126,6 +124,7 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
         this.refreshData();
       })
     );
+    this.disposables.add(subscribeUpload(this));
   }
 
   override firstUpdated() {
@@ -136,7 +135,6 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
 
   override renderBlock() {
     const blobUrl = this.blobUrl;
-    const { size = 0 } = this.model.props;
 
     const containerStyleMap = styleMap({
       position: 'relative',
@@ -152,16 +150,7 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
             : undefined,
     });
 
-    const resovledState = this.resourceController.resolveStateWith({
-      loadingIcon: LoadingIcon({
-        strokeColor: cssVarV2('button/pureWhiteText'),
-        ringColor: cssVarV2('loading/imageLoadingLayer', '#ffffff8f'),
-      }),
-      errorIcon: BrokenImageIcon(),
-      icon: ImageIcon(),
-      title: 'Image',
-      description: formatSize(size),
-    });
+    const resovledState = resolveImageState(this);
 
     return html`
       <div class="affine-image-container" style=${containerStyleMap}>

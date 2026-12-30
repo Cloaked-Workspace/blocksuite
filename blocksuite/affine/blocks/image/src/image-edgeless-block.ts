@@ -1,14 +1,11 @@
 import type { BlockCaptionEditor } from '@blocksuite/affine-components/caption';
-import { LoadingIcon } from '@blocksuite/affine-components/icons';
 import { Peekable } from '@blocksuite/affine-components/peek';
 import { ResourceController } from '@blocksuite/affine-components/resource';
 import {
   type ImageBlockModel,
   ImageBlockSchema,
 } from '@blocksuite/affine-model';
-import { cssVarV2, unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
-import { formatSize } from '@blocksuite/affine-shared/utils';
-import { BrokenImageIcon, ImageIcon } from '@blocksuite/icons/lit';
+import { unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
 import { GfxBlockComponent } from '@blocksuite/std';
 import { GfxViewInteractionExtension } from '@blocksuite/std/gfx';
 import { computed } from '@preact/signals-core';
@@ -18,9 +15,16 @@ import { styleMap } from 'lit/directives/style-map.js';
 import { when } from 'lit/directives/when.js';
 
 import {
+  imageUploadingStyles,
+  renderImageLoading,
+} from './components/image-loading';
+import {
   copyImageBlob,
   downloadImageBlob,
+  handleImageError,
   refreshData,
+  resolveImageState,
+  subscribeUpload,
   turnImageIntoCardView,
 } from './utils';
 
@@ -73,6 +77,8 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
       position: relative;
       overflow: hidden;
     }
+
+    ${imageUploadingStyles}
   `;
 
   resourceController = new ResourceController(
@@ -107,9 +113,7 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
   };
 
   private _handleError() {
-    this.resourceController.updateState({
-      errorMessage: 'Failed to download image!',
-    });
+    handleImageError(this);
   }
 
   private _isLargeImage() {
@@ -256,6 +260,7 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
         this.refreshData();
       })
     );
+    this.disposables.add(subscribeUpload(this));
 
     this.disposables.add(
       this.gfx.viewport.viewportUpdated.subscribe(({ zoom }) => {
@@ -276,8 +281,7 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
 
   override renderGfxBlock() {
     const blobUrl = this.blobUrl;
-    const { rotate, size: rawSize, caption = 'Image' } = this.model.props;
-    const size = rawSize ?? 0;
+    const { rotate, caption = 'Image' } = this.model.props;
     this._resetLodSource(blobUrl);
 
     const containerStyleMap = styleMap({
@@ -289,18 +293,9 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
       transformOrigin: 'center',
     });
 
-    const resovledState = this.resourceController.resolveStateWith({
-      loadingIcon: LoadingIcon({
-        strokeColor: cssVarV2('button/pureWhiteText'),
-        ringColor: cssVarV2('loading/imageLoadingLayer', '#ffffff8f'),
-      }),
-      errorIcon: BrokenImageIcon(),
-      icon: ImageIcon(),
-      title: 'Image',
-      description: formatSize(size),
-    });
+    const resovledState = resolveImageState(this);
 
-    const { loading, icon, description, error, needUpload } = resovledState;
+    const { description, error, needUpload } = resovledState;
     const shouldUseLod = this._shouldUseLod(blobUrl);
     if (shouldUseLod && blobUrl) {
       this._ensureLodThumbnail(blobUrl);
@@ -324,7 +319,7 @@ export class ImageEdgelessBlockComponent extends GfxBlockComponent<ImageBlockMod
                 @error=${this._handleError}
               />
             </div>
-            ${when(loading, () => html`<div class="loading">${icon}</div>`)}
+            ${renderImageLoading(resovledState)}
             ${when(
               Boolean(error && description),
               () =>

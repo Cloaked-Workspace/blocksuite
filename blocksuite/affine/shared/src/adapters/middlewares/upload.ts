@@ -1,11 +1,9 @@
 import { sha } from '@blocksuite/global/utils';
 import type { BlockStdScope } from '@blocksuite/std';
-import type {
-  BlockModel,
-  BlockProps,
-  TransformerMiddleware,
-} from '@blocksuite/store';
-import { filter, from, map, mergeMap } from 'rxjs';
+import type { TransformerMiddleware } from '@blocksuite/store';
+import { filter, map, mergeMap } from 'rxjs';
+
+import { prepareBlockUpload } from '../../utils/block-upload';
 
 const ALLOWED_FLAVOURS = new Set(['affine:attachment', 'affine:image']);
 
@@ -19,95 +17,33 @@ export const uploadMiddleware = (
   );
 
   return ({ assetsManager }) => {
-    async function upload(
-      model: BlockModel,
-      {
-        blob,
-        mapInto,
-        abortController,
-      }: {
-        blob: Blob;
-        mapInto: (blobId: string) => Partial<BlockProps>;
-        abortController?: AbortController;
-      }
-    ) {
-      if (!abortController) return null;
-
-      const signal = abortController.signal;
-      if (signal.aborted) return null;
-
-      // Double check
-      if (!model.store.hasBlock(model.id)) return null;
-
-      try {
-        signal.throwIfAborted();
-
-        const blobId = await Promise.race([
-          (async function processUpload() {
-            const blobId = await sha(await blob.arrayBuffer());
-
-            assetsManager.getAssets().set(blobId, blob);
-
-            await assetsManager.writeToBlob(blobId);
-
-            return await new Promise<string | null>(resolve => {
-              model.store.withoutTransact(() => {
-                if (signal.aborted) return resolve(null);
-
-                model.store.updateBlock(model, mapInto(blobId));
-
-                resolve(blobId);
-              });
-            });
-          })(),
-          // If the signal is not aborted, it will be in the pending state.
-          new Promise<null>(resolve => {
-            signal.addEventListener('abort', () => resolve(null), {
-              once: true,
-            });
-            if (signal.aborted) {
-              resolve(null);
-            }
-          }),
-        ]);
-
-        return blobId;
-      } catch (err) {
-        console.error(err);
-
-        return null;
-      }
-    }
-
     const blockViewSubscription = blockView$
       .pipe(
-        map(payload => {
-          if (assetsManager.uploadingAssetsMap.size === 0) return null;
+        filter(payload => payload.method === 'add'),
+        map(({ view: { model } }) => {
+          const pending = assetsManager.uploadingAssetsMap.get(model.id);
+          if (!pending) return null;
 
-          const model = payload.view.model;
-          if (!assetsManager.uploadingAssetsMap.has(model.id)) return null;
+          // Taken once: the view is added again when the block is moved, or
+          // when undo or redo brings it back.
+          assetsManager.uploadingAssetsMap.delete(model.id);
 
-          const state = assetsManager.uploadingAssetsMap.get(model.id)!;
+          const { blob, mapInto } = pending;
+          return prepareBlockUpload(model.store, model.id, blob, {
+            upload: async () => {
+              const blobId = await sha(await blob.arrayBuffer());
 
-          if (payload.method === 'add') {
-            state.abortController = new AbortController();
-            return { model, state };
-          } else {
-            state.abortController?.abort();
-            assetsManager.uploadingAssetsMap.delete(model.id);
-            return null;
-          }
+              assetsManager.getAssets().set(blobId, blob);
+
+              await assetsManager.writeToBlob(blobId);
+
+              return blobId;
+            },
+            mapInto,
+          });
         }),
-        filter(Boolean),
-        mergeMap(
-          ({ model, state }) =>
-            from(
-              upload(model, state).then(() => {
-                assetsManager.uploadingAssetsMap.delete(model.id);
-              })
-            ),
-          concurrent
-        )
+        filter(upload => upload !== null),
+        mergeMap(upload => upload(), concurrent)
       )
       .subscribe();
 

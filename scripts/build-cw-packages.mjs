@@ -40,13 +40,13 @@ const sourceScope = '@blocksuite/';
 // reviewer can still verify the import mechanically and see exactly what the
 // fork changed on top of it.
 const upstreamSubtreeSha = '044535822a52dc3134ef70d994901828db35c1ac';
-const patchedSubtreeSha = 'f74b753b418cd0e553c70f3a7bdf778198014e64';
+const patchedSubtreeSha = '2b21bf108930f46f8d35916a42506e1d5aa65dfc';
 const distributionScope = '@cloaked-workspace/';
-const distributionVersion = '0.27.0-cw.5';
+const distributionVersion = '0.27.0-cw.6';
 const scopeStage = join(stageRoot, 'node_modules', '@cloaked-workspace');
 const artifactDir = resolve(
   process.env.BLOCKSUITE_ARTIFACT_DIR ??
-    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.5-artifacts')
+    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.6-artifacts')
 );
 
 if (!isAbsolute(artifactDir) || relative(root, artifactDir).startsWith('..') === false) {

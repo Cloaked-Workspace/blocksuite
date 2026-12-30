@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Seventy-four files carry fork patches,
+The imported tree is no longer what gets built. Eighty-eight files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`f74b753b418cd0e553c70f3a7bdf778198014e64`. Three bound the polynomial regular
+`2b21bf108930f46f8d35916a42506e1d5aa65dfc`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -59,13 +59,13 @@ thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
 move could have changed (one, `framework/std/package.json`, also carries the
 drag-and-drop pin); six make four embed cards open only http(s) links (one,
 `affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
-six keep editing responsive in long documents; twelve make the whiteboard and
-its toolbar menus usable with touch and Apple Pencil on iPad Safari, two of them
-new unit tests. The first four were carried onto `v0.27.4` without conflict,
+six keep editing responsive in long documents; fourteen show that an image is
+being uploaded; twelve make the whiteboard and its toolbar menus usable with
+touch and Apple Pencil on iPad Safari, two of them new unit tests. The first four were carried onto `v0.27.4` without conflict,
 and the iPad patches were merged onto it without conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those fourteen commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those fifteen commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -177,12 +177,24 @@ incremental build gave another digest, because TypeScript ordered the members of
 one inferred union in `std-scope.d.ts` differently. Compare digests from forced
 rebuilds only.
 
-The current digest is
+With the iPad patches merged onto the caret patch, #8 gave
 `12aef5135fe24d87584f6676dfa01a143235d3a09540679011ea47756fdee3dc`, with SBOM
 SHA-256 `349da9c24f72b3ef116646981a214d900251685b8e1f1039a29782b82b708fe1`, for
-`0.27.0-cw.5` with the iPad patches merged onto the caret patch (#8). It comes
-from a forced rebuild with every `dist` and `tsconfig.tsbuildinfo` removed
-first, on macOS with Node 22.23.1 and npm 10.9.8, inside the pin (2026-12-29);
+`0.27.0-cw.5`. It came from a forced rebuild on macOS with Node 22.23.1 and npm
+10.9.8, inside the pin, and Linux CI on #8 printed the same value.
+
+Without the iPad patches, the image-upload patch gave
+`51fc3e21c3606657714d8098cb97328dd7a309478741b437aea247d82bb57e4b`, with SBOM
+SHA-256 `1c588f75e33959cfa755c7114be7e957f8b4a39c1be82135ddc87df71d1a34ed`, for
+`0.27.0-cw.6`: the image-upload patch plus the version. It comes from a build
+with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-30).
+
+The current digest is
+`5c46a14055686312293e04ff06bbd2eae4c76401fdf9ea54f69c857dc73e12f2`, with SBOM
+SHA-256 `e7785727ff9a79af915f863b3f90160f5ae4d433c21b1853aa4b18358e2e230d`, for
+`0.27.0-cw.6` with the iPad patches merged onto the image-upload patch (#8). It
+comes from a forced rebuild with every `dist` and `tsconfig.tsbuildinfo` removed
+first, on macOS with Node 22.23.1 and npm 10.9.8, inside the pin (2026-12-30);
 cross-platform agreement on the new value comes from the next CI run. Compiled
 JavaScript specifiers stay at 3,720.
 
@@ -299,6 +311,18 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-30 for the image-upload patch (`0.27.0-cw.6`), Linux, Node
+22.24.0 and Chromium 1243 in place of the build Playwright pins:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests: PASS, 56 files / 586 tests.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Integration tests in Chromium: 144 passed, 14 of them new, 2 skipped, 2
+  failed. The failures are the same two in `snapshot.spec.ts`, which load images
+  from a host this environment blocks.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not re-run: `scripts/verify-cw-app.mjs`. Firefox and WebKit were not tested.
 
 Re-run on 2026-12-29 for the caret patch (`0.27.0-cw.5`), in the same
 environment as the run below:

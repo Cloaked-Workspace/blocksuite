@@ -13,7 +13,7 @@ been published from this repository.
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. Its Git tree SHA is
 `044535822a52dc3134ef70d994901828db35c1ac`. The fork patches in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md) are applied on top,
-producing the built tree `f74b753b418cd0e553c70f3a7bdf778198014e64`.
+producing the built tree `2b21bf108930f46f8d35916a42506e1d5aa65dfc`.
 
 Fork-owned metadata is deliberately outside that tree:
 
@@ -40,9 +40,10 @@ The complete mapping is checked into
 [`provenance/PACKAGE_NAME_MAPPING.json`](provenance/PACKAGE_NAME_MAPPING.json)
 and is verified against the discovered dependency graph on every package build.
 
-The current fork version is `0.27.0-cw.5`. `0.27.0-cw.1` covered both the
+The current fork version is `0.27.0-cw.6`. `0.27.0-cw.1` covered both the
 first import and `v0.27.4`; `cw.2` is the first build on zod 4; `cw.3` adds the
-embed-link fix; `cw.4` and `cw.5` speed up editing in long documents. Name, internal dependency,
+embed-link fix; `cw.4` and `cw.5` speed up editing in long documents;
+`cw.6` shows that an image is being uploaded. Name, internal dependency,
 compiled JavaScript, declaration, export, accessor and Vanilla Extract
 transformations occur only in disposable staging output.
 

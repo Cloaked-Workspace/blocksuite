@@ -11,11 +11,7 @@ import type { TemplateResult } from 'lit-html';
 export type ResourceKind = 'Blob' | 'File' | 'Image';
 
 export type StateKind =
-  | 'loading'
-  | 'uploading'
-  | 'error'
-  | 'error:oversize'
-  | 'none';
+  'loading' | 'uploading' | 'error' | 'error:oversize' | 'none';
 
 export type StateInfo = {
   icon: TemplateResult;
@@ -69,6 +65,8 @@ export class ResourceController implements Disposable {
   });
 
   private engine?: BlobEngine;
+
+  private localBlob: Blob | null = null;
 
   constructor(
     readonly blobId$: ReadonlySignal<string | undefined>,
@@ -188,6 +186,22 @@ export class ResourceController implements Disposable {
     return URL.createObjectURL(blob);
   }
 
+  /**
+   * Shows a blob this tab already holds, such as a file being uploaded, until
+   * the url is refreshed.
+   */
+  showLocalBlob(blob: Blob) {
+    if (this.localBlob === blob) return;
+
+    this.localBlob = blob;
+    this.replaceUrl(URL.createObjectURL(blob));
+  }
+
+  /** Stops showing the current blob, for example when it can't be rendered. */
+  clearUrl() {
+    this.replaceUrl(null);
+  }
+
   async refreshUrlWith(type?: string) {
     // Resets the state.
     this.state$.value = {};
@@ -195,6 +209,11 @@ export class ResourceController implements Disposable {
     const url = await this.createUrlWith(type);
     if (!url) return;
 
+    this.localBlob = null;
+    this.replaceUrl(url);
+  }
+
+  private replaceUrl(url: string | null) {
     const prevUrl = this.blobUrl$.peek();
 
     this.blobUrl$.value = url;
@@ -221,6 +240,8 @@ export class ResourceController implements Disposable {
   }
 
   dispose() {
+    this.localBlob = null;
+
     const url = this.blobUrl$.peek();
     if (!url) return;
 
