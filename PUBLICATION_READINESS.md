@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Seventy-six files carry fork patches,
+The imported tree is no longer what gets built. Seventy-seven files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`4e17166d6091d8195f1d5c67660452960a2e038a`. Three bound the polynomial regular
+`8b0253b9d19b0981292b2dd2fe8435360ff6fc32`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -60,11 +60,11 @@ move could have changed (one, `framework/std/package.json`, also carries the
 drag-and-drop pin); six make four embed cards open only http(s) links (one,
 `affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
 six keep editing responsive in long documents; fourteen show that an image is
-being uploaded.
+being uploaded; one clears browser storage between the integration tests.
 The first four were carried onto `v0.27.4` without conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those twelve commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those thirteen commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof

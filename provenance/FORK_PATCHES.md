@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`4e17166d6091d8195f1d5c67660452960a2e038a`.
+`8b0253b9d19b0981292b2dd2fe8435360ff6fc32`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twelve commits listed here.
+verify `04453582…` against upstream, then review the thirteen commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -254,6 +254,25 @@ did that; inserting from the menu and dropping now do too.
 
 AFFiNE `v0.27.4` has the same code.
 
+## `f4e6f7eb25d8476c436b7ec47b957fe8d9f22c8b` — clear browser storage between integration tests
+
+Five of the six tests in `shape-dom.spec.ts` failed in some file orders. An
+edgeless editor saves its viewport to `localStorage` when it is removed, and
+restores it for a document with the same id. Every integration test uses
+`doc:home`, and all files share one page, so the viewport that a test in
+`mindmap.spec.ts` pans to x = -464 was still used by later files. The shapes
+at x = 150 were then outside the viewport, and the DOM renderer rightly did not
+draw them. In the orders that passed, `surface-ref.spec.ts` ran in between and
+overwrote the saved viewport.
+
+| File | Change |
+|---|---|
+| `integration-test/src/__tests__/utils/setup.ts` | `cleanup` clears `localStorage` and `sessionStorage` after the editor is removed |
+
+Restoring the viewport is what the editor should do, so no published code
+changes and the version stays `0.27.0-cw.6`. AFFiNE `v0.27.4` has the same
+test code.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -262,7 +281,7 @@ without conflict. Upstream had not touched any of the lines they change.
 
 ## Upstream status
 
-The first five patches, the embed-link patch and the two long-document patches and the image-upload patch are candidates to
+The first five patches, the embed-link patch and the two long-document patches, the image-upload patch and the integration-test patch are candidates to
 propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated security reports, so
 any submission must be authored and verified by a maintainer of this fork.

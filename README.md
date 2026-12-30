@@ -13,7 +13,7 @@ been published from this repository.
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. Its Git tree SHA is
 `044535822a52dc3134ef70d994901828db35c1ac`. The fork patches in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md) are applied on top,
-producing the built tree `4e17166d6091d8195f1d5c67660452960a2e038a`.
+producing the built tree `8b0253b9d19b0981292b2dd2fe8435360ff6fc32`.
 
 Fork-owned metadata is deliberately outside that tree:
 
