@@ -9,8 +9,8 @@
   "subtreeSha": "044535822a52dc3134ef70d994901828db35c1ac",
   "forkPatches": {
     "record": "provenance/FORK_PATCHES.md",
-    "patchedSubtreeSha": "4e17166d6091d8195f1d5c67660452960a2e038a",
-    "fileCount": 76,
+    "patchedSubtreeSha": "8b0253b9d19b0981292b2dd2fe8435360ff6fc32",
+    "fileCount": 77,
     "commits": [
       "9d5fc7a2b395d68848af3cfd6d77238b27832653",
       "7e5a6f433259d244c0da9db4ecbca011f60eea1b",
@@ -23,7 +23,8 @@
       "3ac9d5aa578173677a72ffb07acd31fc54ea2adf",
       "26e6db54a3aa3e9d146af6ffc627e9ce3880b102",
       "e4eeabd684dc567d1edd4e5529e149352ced659f",
-      "e3df3fff838a339a56e7c343ecc7715e0b032111"
+      "e3df3fff838a339a56e7c343ecc7715e0b032111",
+      "f4e6f7eb25d8476c436b7ec47b957fe8d9f22c8b"
     ]
   },
   "latestCommitAffectingSubtree": {
@@ -52,7 +53,7 @@
     "Copy upstream root LICENSE to LICENSES/AFFINE-LICENSE outside the imported subtree",
     "Copy upstream root LICENSE-MIT to LICENSES/AFFINE-LICENSE-MIT outside the imported subtree",
     "Add this provenance record at provenance/AFFINE_BLOCKSUITE.json outside the imported subtree",
-    "Apply the fork patches recorded in provenance/FORK_PATCHES.md, producing subtree 4e17166d6091d8195f1d5c67660452960a2e038a"
+    "Apply the fork patches recorded in provenance/FORK_PATCHES.md, producing subtree 8b0253b9d19b0981292b2dd2fe8435360ff6fc32"
   ],
   "previousImport": {
     "sourceCommit": "00576e1e7842fb63095cdc5d7a236321957b550c",
