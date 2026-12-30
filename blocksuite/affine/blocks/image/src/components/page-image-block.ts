@@ -24,7 +24,8 @@ import { when } from 'lit/directives/when.js';
 
 import type { ImageBlockComponent } from '../image-block';
 import { ImageResizeManager } from '../image-resize-manager';
-import { shouldResizeImage } from '../utils';
+import { handleImageError, shouldResizeImage } from '../utils';
+import { imageUploadingStyles, renderImageLoading } from './image-loading';
 import { ImageSelectedRect } from './image-selected-rect';
 
 export class ImageBlockPageComponent extends SignalWatcher(
@@ -81,6 +82,8 @@ export class ImageBlockPageComponent extends SignalWatcher(
     affine-page-image .comment-highlighted {
       outline: 2px solid ${unsafeCSSVarV2('block/comment/highlightUnderline')};
     }
+
+    ${imageUploadingStyles}
   `;
 
   resizeable$ = computed(() => this.block.resizeable$.value);
@@ -223,9 +226,7 @@ export class ImageBlockPageComponent extends SignalWatcher(
   }
 
   private _handleError() {
-    this.block.resourceController.updateState({
-      errorMessage: 'Failed to download image!',
-    });
+    handleImageError(this.block);
   }
 
   private _handleSelection() {
@@ -366,7 +367,7 @@ export class ImageBlockPageComponent extends SignalWatcher(
 
     const blobUrl = this.block.blobUrl;
     const caption = this.block.model.props.caption$.value ?? 'Image';
-    const { loading, error, icon, description, needUpload } = this.state;
+    const { error, description, needUpload } = this.state;
 
     return html`
       <div
@@ -388,7 +389,7 @@ export class ImageBlockPageComponent extends SignalWatcher(
         ${imageSelectedRect}
       </div>
 
-      ${when(loading, () => html`<div class="loading">${icon}</div>`)}
+      ${renderImageLoading(this.state)}
       ${when(
         Boolean(error && description),
         () =>
