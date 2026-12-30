@@ -1,86 +1,74 @@
-# Cloaked Workspace BlockSuite distribution
+# BlockSuite, maintained for Cloaked Workspace
 
-This repository maintains an independent, openly available BlockSuite
-distribution sourced from the living `blocksuite/` subtree of
-[AFFiNE](https://github.com/toeverything/AFFiNE).
+[BlockSuite](https://github.com/toeverything/blocksuite) is a toolkit for
+building block-based document and whiteboard editors in the browser. This is the
+version that [Cloaked Workspace](https://github.com/Cloaked-Workspace) builds
+its editor on. It is not affiliated with or endorsed by ToEverything, the
+company behind BlockSuite and AFFiNE.
 
-The modern line is under local review. No `@cloaked-workspace/*` package has
-been published from this repository.
+We maintain it for our own use and keep it public so that others can read, reuse
+and build on it. **There is no support, no release schedule and no promise of
+stability between versions.**
 
-## Source and provenance
+## Why this fork exists
 
-`blocksuite/` is imported byte-identical from AFFiNE `v0.27.4`, commit
-`b4c8548c09da21b2898443559a5b846f0ccf5dd8`. Its Git tree SHA is
-`044535822a52dc3134ef70d994901828db35c1ac`. The fork patches in
-[`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md) are applied on top,
-producing the built tree `4e17166d6091d8195f1d5c67660452960a2e038a`.
+The last `@blocksuite/store` release on npm is 0.22.4, from July 2025. Newer
+BlockSuite code lives inside the
+[AFFiNE](https://github.com/toeverything/AFFiNE) repository. This repository
+takes the `blocksuite/` directory from AFFiNE `v0.27.4`, applies a small set of
+patches, and builds it as standalone packages.
 
-Fork-owned metadata is deliberately outside that tree:
+## What differs from AFFiNE's version
 
-- `provenance/AFFINE_BLOCKSUITE.json` records the exact source import;
-- `provenance/PACKAGE_NAME_MAPPING.json` records all 70 distribution names;
-- `LICENSES/` contains the copied AFFiNE notices;
-- root configuration and `scripts/` own the standalone build and tests.
+| Version | Change |
+|---|---|
+| `0.27.0-cw.1` | First version: bounded regular expressions, React no longer required, a single drag-and-drop core, and AFFiNE's later priority-queue fix |
+| `0.27.0-cw.2` | Moves from zod 3 to zod 4 |
+| `0.27.0-cw.3` | Embed cards open only `http(s)` links |
+| `0.27.0-cw.4`, `cw.5` | Faster editing in long documents |
+| `0.27.0-cw.6` | Shows that an image is being uploaded |
 
-The complete legacy 0.22.4 implementation is preserved on `maint/0.22` at
-`a5091e72365a47351f370ca23f212ef43a9d42f0`. It is not duplicated on the
-modern line.
+Every patch is described, with its reason, in
+[`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md).
 
-## Distribution names
+## Using it
 
-Imported source retains its original `@blocksuite/*` names and imports.
-Distribution staging deterministically maps the 70-package CW graph to
-`@cloaked-workspace/blocksuite-*`, for example:
-
-- `@blocksuite/store` → `@cloaked-workspace/blocksuite-store`;
-- `@blocksuite/sync` → `@cloaked-workspace/blocksuite-sync`;
-- `@blocksuite/affine` → `@cloaked-workspace/blocksuite-affine`.
-
-The complete mapping is checked into
-[`provenance/PACKAGE_NAME_MAPPING.json`](provenance/PACKAGE_NAME_MAPPING.json)
-and is verified against the discovered dependency graph on every package build.
-
-The current fork version is `0.27.0-cw.6`. `0.27.0-cw.1` covered both the
-first import and `v0.27.4`; `cw.2` is the first build on zod 4; `cw.3` adds the
-embed-link fix; `cw.4` and `cw.5` speed up editing in long documents;
-`cw.6` shows that an image is being uploaded. Name, internal dependency,
-compiled JavaScript, declaration, export, accessor and Vanilla Extract
-transformations occur only in disposable staging output.
-
-`@blocksuite/icons` is an external upstream dependency and is not renamed or
-republished by this distribution.
-
-## Build and test
-
-See [BUILDING.md](BUILDING.md). The main commands are:
+The packages are **not published to npm**. You build them yourself, which gives
+you 70 tarballs named `@cloaked-workspace/blocksuite-*`. You need Node.js
+22.23.1.
 
 ```sh
+corepack enable
 yarn install --immutable
-yarn build
-yarn test:unit
-yarn test:unit:browser
 BLOCKSUITE_ARTIFACT_DIR=/absolute/path/outside/repository yarn build:packages
-BLOCKSUITE_ARTIFACT_DIR=/absolute/path/outside/repository yarn verify:consumer
-BLOCKSUITE_ARTIFACT_DIR=/absolute/path/outside/repository yarn verify:consumer:app
 ```
 
-`verify:consumer` checks that the tarballs install, resolve and link.
-`verify:consumer:app` goes further: it builds a real application that imports
-only published packages, then drives it in a browser to confirm the editor
-mounts, renders, and round-trips edits.
+The packages need a bundler, and they include neither CSS nor a finished editor
+shell. [`scripts/consumer-app/`](scripts/consumer-app) is a small working
+example. [BUILDING.md](BUILDING.md) covers requirements, tests and verification.
 
-## Publication policy
+## Branches
 
-Publication and release automation are intentionally absent. Any future npm
-publication must target the public `@cloaked-workspace` scope using npm Trusted
-Publishing/OIDC with provenance. Long-lived npm publication tokens are not
-permitted.
+- `main`: the current version, based on AFFiNE `v0.27.4`.
+- `maint/0.22`: the original standalone BlockSuite 0.22.4, preserved unchanged.
+
+## Provenance
+
+The imported source keeps its original `@blocksuite/*` names; only the built
+packages are renamed. The exact source commit and checksums are in
+[`provenance/AFFINE_BLOCKSUITE.json`](provenance/AFFINE_BLOCKSUITE.json), the
+name mapping is in
+[`provenance/PACKAGE_NAME_MAPPING.json`](provenance/PACKAGE_NAME_MAPPING.json),
+and build evidence is in
+[PUBLICATION_READINESS.md](PUBLICATION_READINESS.md).
 
 ## License
 
-The imported public BlockSuite packages declare MIT and their upstream notices
-are preserved in `LICENSES/`. This repository also retains its historical root
-MPL-2.0 notice. Package and repository license presentation must remain explicit
-and must not imply that imported MIT source was relicensed.
+- **The 70 built packages, including our patches: MIT**, as in AFFiNE. The
+  notices are in [`LICENSES/`](LICENSES), and every built package includes the
+  MIT notice.
+- **The rest of the repository: MPL-2.0**, see [LICENSE](LICENSE). This includes
+  the two documentation packages in `blocksuite/docs` and
+  `blocksuite/docs-site`.
 
-This project is not affiliated with or endorsed by ToEverything.
+The `maint/0.22` branch keeps the license files and declarations it came with.
