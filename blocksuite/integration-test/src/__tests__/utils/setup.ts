@@ -156,6 +156,12 @@ export async function cleanup() {
   await window.editor?.updateComplete;
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
 
+  // An edgeless editor saves its viewport when it is removed, and restores it
+  // for a document with the same id. Every test uses `doc:home`, and all files
+  // share one page.
+  localStorage.clear();
+  sessionStorage.clear();
+
   for (const worker of painterWorkers) {
     worker.terminate();
   }
