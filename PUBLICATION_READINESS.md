@@ -137,7 +137,7 @@ Linux, Node 22.24.0 (2026-12-29); the same environment reproduced the
 `e4043153…` digest of `0.27.0-cw.3` first. A build on macOS or on the exact
 `.nvmrc` version has not been made.
 
-The current digest is
+The caret patch moved it to
 `5249de05eb88b257e93b47b0e128157d8f13b0e3325779122195a5685b00b7ab`, with SBOM
 SHA-256 `a0de585af5382f56d0ad66b502a63f4f36198c5d06a9fff069431f3c863b929c`, for
 `0.27.0-cw.5`: the caret patch plus the version. It comes from a forced rebuild
@@ -145,6 +145,12 @@ with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-29). An
 incremental build gave another digest, because TypeScript ordered the members of
 one inferred union in `std-scope.d.ts` differently. Compare digests from forced
 rebuilds only.
+
+The current digest is
+`51fc3e21c3606657714d8098cb97328dd7a309478741b437aea247d82bb57e4b`, with SBOM
+SHA-256 `1c588f75e33959cfa755c7114be7e957f8b4a39c1be82135ddc87df71d1a34ed`, for
+`0.27.0-cw.6`: the image-upload patch plus the version. It comes from a build
+with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-30).
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -259,6 +265,18 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-30 for the image-upload patch (`0.27.0-cw.6`), Linux, Node
+22.24.0 and Chromium 1243 in place of the build Playwright pins:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests: PASS, 56 files / 586 tests.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Integration tests in Chromium: 144 passed, 14 of them new, 2 skipped, 2
+  failed. The failures are the same two in `snapshot.spec.ts`, which load images
+  from a host this environment blocks.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not re-run: `scripts/verify-cw-app.mjs`. Firefox and WebKit were not tested.
 
 Re-run on 2026-12-29 for the caret patch (`0.27.0-cw.5`), in the same
 environment as the run below:
