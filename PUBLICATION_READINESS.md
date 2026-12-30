@@ -152,6 +152,13 @@ SHA-256 `1c588f75e33959cfa755c7114be7e957f8b4a39c1be82135ddc87df71d1a34ed`, for
 `0.27.0-cw.6`: the image-upload patch plus the version. It comes from a build
 with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-30).
 
+The integration-test storage patch did not move it: a forced rebuild with every
+`dist` removed first, on macOS, Node 22.23.1 and npm 10.9.8, inside the pin,
+gave the same `51fc3e21…` (2026-12-30). The SBOM SHA-256 is now
+`64bd48ba2b2ef49caf70fe87128059c9ea9264c47e24963b69bcbc6225aa4e94`, because the
+SBOM records the source tree and the Node and npm versions. With the previous
+tree, Node 22.24.0 and npm 10.9.9 put back, it hashes to `1c588f75…` again.
+
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
 workspace now builds with TypeScript 6.0.2 and carries AFFiNE's
@@ -265,6 +272,21 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-30 for the integration-test storage patch (still
+`0.27.0-cw.6`), macOS, Node 22.23.1:
+
+- TypeScript build, and a type check of `integration-test`: PASS.
+- Integration tests in Chromium: PASS, 18 files / 146 tests, 2 skipped, in three
+  consecutive runs from an empty vitest cache. The second and third run used the
+  two file orders in which `shape-dom.spec.ts` failed before the patch.
+- `snapshot 2 importing` timed out once, in a separate run with three suites in
+  parallel. It downloads its input from `test.affineassets.com` within a
+  15-second limit, and took 13 seconds in another of those runs.
+- Not re-run: the unit tests, `yarn verify:consumer`,
+  `yarn verify:consumer:app` and `scripts/verify-cw-app.mjs`; the patch changes
+  no file they use, and the tarballs are identical. Firefox and WebKit were not
+  tested.
 
 Re-run on 2026-12-30 for the image-upload patch (`0.27.0-cw.6`), Linux, Node
 22.24.0 and Chromium 1243 in place of the build Playwright pins:
