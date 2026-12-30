@@ -2,6 +2,7 @@ export * from './adapters';
 export * from './commands';
 export * from './edgeless-clipboard-config';
 export * from './image-block';
+export * from './image-block-config';
 export * from './image-edgeless-block';
 export * from './image-service';
 export * from './image-spec';

@@ -748,6 +748,7 @@ __metadata:
     "@toeverything/theme": "npm:^1.1.23"
     file-type: "npm:^21.0.0"
     lit: "npm:^3.2.0"
+    zod: "npm:^4.6.6"
   languageName: unknown
   linkType: soft
 

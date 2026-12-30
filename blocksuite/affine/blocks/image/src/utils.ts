@@ -1,4 +1,6 @@
 import { autoResizeElementsCommand } from '@blocksuite/affine-block-surface';
+import { LoadingIcon } from '@blocksuite/affine-components/icons';
+import type { ResolvedStateInfo } from '@blocksuite/affine-components/resource';
 import { toast } from '@blocksuite/affine-components/toast';
 import {
   type AttachmentBlockProps,
@@ -10,16 +12,21 @@ import {
   FileSizeLimitProvider,
   NativeClipboardProvider,
 } from '@blocksuite/affine-shared/services';
+import { cssVarV2 } from '@blocksuite/affine-shared/theme';
 import {
+  type BlockUpload,
   convertToPng,
   formatSize,
   getBlockProps,
+  getBlockUpload$,
   isInsidePageEditor,
+  prepareBlockUpload,
   readImageSize,
   transformModel,
   withTempBlobData,
 } from '@blocksuite/affine-shared/utils';
 import { Bound, type IVec, Vec } from '@blocksuite/global/gfx';
+import { BrokenImageIcon, ImageIcon } from '@blocksuite/icons/lit';
 import { BlockSelection, type BlockStdScope } from '@blocksuite/std';
 import { GfxControllerIdentifier } from '@blocksuite/std/gfx';
 import type { BlockModel } from '@blocksuite/store';
@@ -29,6 +36,11 @@ import {
   SURFACE_IMAGE_CARD_WIDTH,
 } from './components/image-block-fallback';
 import type { ImageBlockComponent } from './image-block';
+import {
+  ImageBlockConfigExtension,
+  type ImageBlockTextKey,
+  imageBlockTexts,
+} from './image-block-config';
 import type { ImageEdgelessBlockComponent } from './image-edgeless-block';
 
 const DEFAULT_ATTACHMENT_NAME = 'affine-attachment';
@@ -57,7 +69,95 @@ async function getImageBlob(model: ImageBlockModel) {
 export async function refreshData(
   block: ImageBlockComponent | ImageEdgelessBlockComponent
 ) {
-  await block.resourceController.refreshUrlWith();
+  const { model, resourceController, store } = block;
+  const upload = getBlockUpload$(store, model.id).peek();
+
+  if (upload) {
+    showUpload(block, upload);
+    // The image that was just uploaded is already on screen, so there is no
+    // need to download it.
+    if (upload.status !== 'uploaded' || resourceController.blobUrl$.peek()) {
+      return;
+    }
+  }
+
+  await resourceController.refreshUrlWith();
+}
+
+function getText(std: BlockStdScope, key: ImageBlockTextKey) {
+  const config = std.getOptional(ImageBlockConfigExtension.identifier);
+  return config?.getText(key) ?? imageBlockTexts[key];
+}
+
+function showUpload(
+  {
+    resourceController,
+    std,
+  }: ImageBlockComponent | ImageEdgelessBlockComponent,
+  upload: BlockUpload
+) {
+  if (upload.status === 'failed') {
+    // Without the image, so that it does not look saved.
+    resourceController.clearUrl();
+    resourceController.updateState({
+      uploading: false,
+      errorMessage: getText(std, 'uploadFailed'),
+    });
+    return;
+  }
+
+  resourceController.showLocalBlob(upload.blob);
+  resourceController.updateState({
+    uploading: upload.status === 'uploading',
+    errorMessage: null,
+  });
+}
+
+/** Keeps the block showing the upload that this tab is doing for it, if any. */
+export function subscribeUpload(
+  block: ImageBlockComponent | ImageEdgelessBlockComponent
+) {
+  return getBlockUpload$(block.store, block.model.id).subscribe(upload => {
+    if (upload) showUpload(block, upload);
+  });
+}
+
+export function handleImageError({
+  resourceController,
+}: ImageBlockComponent | ImageEdgelessBlockComponent) {
+  if (resourceController.state$.peek().uploading) {
+    // The browser can't preview this file. The card shows the upload instead.
+    resourceController.clearUrl();
+    return;
+  }
+
+  resourceController.updateState({
+    errorMessage: 'Failed to download image!',
+  });
+}
+
+export function resolveImageState({
+  model,
+  resourceController,
+  std,
+}: ImageBlockComponent | ImageEdgelessBlockComponent): ResolvedStateInfo {
+  const { state, url } = resourceController.resolvedState$.value;
+  const uploading = state === 'uploading';
+
+  return resourceController.resolveStateWith({
+    loadingIcon:
+      url && !uploading
+        ? // On top of the image.
+          LoadingIcon({
+            strokeColor: cssVarV2('button/pureWhiteText'),
+            ringColor: cssVarV2('loading/imageLoadingLayer', '#ffffff8f'),
+          })
+        : LoadingIcon(),
+    errorIcon: BrokenImageIcon(),
+    icon: ImageIcon(),
+    title: getText(std, uploading ? 'uploading' : 'image'),
+    description: formatSize(model.props.size ?? 0),
+  });
 }
 
 export async function downloadImageBlob(
@@ -229,17 +329,31 @@ function hasExceeded(
 
 async function buildPropsWith(std: BlockStdScope, file: File) {
   const { size } = file;
-  const [imageSize, sourceId] = await Promise.all([
-    readImageSize(file),
-    std.store.blobSync.set(file),
-  ]);
+  const imageSize = await readImageSize(file);
 
   if (!(imageSize.width * imageSize.height)) {
     toast(std.host, 'Failed to read image size, please try another image');
     throw new Error('Failed to read image size');
   }
 
-  return { size, sourceId, ...imageSize } satisfies Partial<ImageBlockProps>;
+  return { size, ...imageSize } satisfies Partial<ImageBlockProps>;
+}
+
+/**
+ * Uploads the files of blocks that are already in the document. A block gets
+ * its `sourceId` only when the upload has succeeded.
+ */
+function uploadImages(std: BlockStdScope, files: File[], blockIds: string[]) {
+  const { store } = std;
+
+  blockIds.forEach((blockId, i) => {
+    const file = files[i];
+    const upload = prepareBlockUpload(store, blockId, file, {
+      upload: () => store.blobSync.set(file),
+      mapInto: sourceId => ({ sourceId }),
+    });
+    upload().catch(console.error);
+  });
 }
 
 export async function addSiblingImageBlocks(
@@ -265,6 +379,8 @@ export async function addSiblingImageBlocks(
     placement
   );
 
+  uploadImages(std, files, blockIds);
+
   return blockIds;
 }
 
@@ -288,6 +404,8 @@ export async function addImageBlocks(
   const blocks = propsArray.map(blockProps => ({ flavour, blockProps }));
 
   const blockIds = std.store.addBlocks(blocks, parent, parentIndex);
+
+  uploadImages(std, files, blockIds);
 
   return blockIds;
 }
@@ -362,6 +480,8 @@ export async function addImages(
   });
 
   const blockIds = std.store.addBlocks(blocks, gfx.surface);
+
+  uploadImages(std, files, blockIds);
 
   gfx.selection.set({
     elements: blockIds,

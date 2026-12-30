@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Sixty-two files carry fork patches,
+The imported tree is no longer what gets built. Seventy-six files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`cbdfd1b4f00393734800be70c4345c1990163b24`. Three bound the polynomial regular
+`4e17166d6091d8195f1d5c67660452960a2e038a`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -59,11 +59,12 @@ thirty-nine move the packages from zod 3 to zod 4.6 and pin the results that
 move could have changed (one, `framework/std/package.json`, also carries the
 drag-and-drop pin); six make four embed cards open only http(s) links (one,
 `affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
-six keep editing responsive in long documents.
+six keep editing responsive in long documents; fourteen show that an image is
+being uploaded.
 The first four were carried onto `v0.27.4` without conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those eleven commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twelve commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -136,7 +137,7 @@ Linux, Node 22.24.0 (2026-12-29); the same environment reproduced the
 `e4043153…` digest of `0.27.0-cw.3` first. A build on macOS or on the exact
 `.nvmrc` version has not been made.
 
-The current digest is
+The caret patch moved it to
 `5249de05eb88b257e93b47b0e128157d8f13b0e3325779122195a5685b00b7ab`, with SBOM
 SHA-256 `a0de585af5382f56d0ad66b502a63f4f36198c5d06a9fff069431f3c863b929c`, for
 `0.27.0-cw.5`: the caret patch plus the version. It comes from a forced rebuild
@@ -144,6 +145,12 @@ with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-29). An
 incremental build gave another digest, because TypeScript ordered the members of
 one inferred union in `std-scope.d.ts` differently. Compare digests from forced
 rebuilds only.
+
+The current digest is
+`51fc3e21c3606657714d8098cb97328dd7a309478741b437aea247d82bb57e4b`, with SBOM
+SHA-256 `1c588f75e33959cfa755c7114be7e957f8b4a39c1be82135ddc87df71d1a34ed`, for
+`0.27.0-cw.6`: the image-upload patch plus the version. It comes from a build
+with every `dist` removed first, on Linux, Node 22.24.0 (2026-12-30).
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -258,6 +265,18 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-30 for the image-upload patch (`0.27.0-cw.6`), Linux, Node
+22.24.0 and Chromium 1243 in place of the build Playwright pins:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests: PASS, 56 files / 586 tests.
+- Chromium unit tests: PASS, 14 files / 124 tests.
+- Integration tests in Chromium: 144 passed, 14 of them new, 2 skipped, 2
+  failed. The failures are the same two in `snapshot.spec.ts`, which load images
+  from a host this environment blocks.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not re-run: `scripts/verify-cw-app.mjs`. Firefox and WebKit were not tested.
 
 Re-run on 2026-12-29 for the caret patch (`0.27.0-cw.5`), in the same
 environment as the run below:
