@@ -35,12 +35,14 @@ export const listPrefix = css`
 `;
 
 export const listBlockStyles = css`
-  affine-list {
+  affine-list,
+  .affine-list-light {
     display: block;
     font-size: var(--affine-font-base);
   }
 
-  affine-list code {
+  affine-list code,
+  .affine-list-light code {
     font-size: calc(var(--affine-font-base) - 3px);
     padding: 0px 4px 2px;
   }
@@ -57,7 +59,8 @@ export const listBlockStyles = css`
     position: relative;
     display: flex;
   }
-  .affine-list-rich-text-wrapper rich-text {
+  .affine-list-rich-text-wrapper rich-text,
+  .affine-list-rich-text-wrapper .affine-light-text {
     flex: 1;
   }
 

@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Eighty-nine files carry fork patches,
+The imported tree is no longer what gets built. A hundred and forty-two files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`2d2eb15a3669b6748c651c2680ebb77a2457b8ae`. Three bound the polynomial regular
+`824acae5bfaea7a788cf6168bb091e3747b6b6fe`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -62,12 +62,13 @@ drag-and-drop pin); six make four embed cards open only http(s) links (one,
 six keep editing responsive in long documents; fourteen show that an image is
 being uploaded; one clears browser storage between the integration tests; twelve
 make the whiteboard and its toolbar menus usable with touch and Apple Pencil on
-iPad Safari, two of them new unit tests. The first four were carried onto
+iPad Safari, two of them new unit tests; fifty-seven make documents of hundreds
+of pages usable, fifty-three of them for the first time. The first four were carried onto
 `v0.27.4` without conflict, and the iPad patches were merged onto it without
 conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those sixteen commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twenty-one commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -206,11 +207,18 @@ SHA-256 `e7785727ff9a79af915f863b3f90160f5ae4d433c21b1853aa4b18358e2e230d`, for
 inside the pin (2026-12-30), and Linux CI on #8 printed the same value. Compiled
 JavaScript specifiers stayed at 3,720.
 
-The current digest is still `5c46a140…`: merging the integration-test storage
+The digest stayed at `5c46a140…`: merging the integration-test storage
 patch into #8 did not move it, as a forced rebuild in the same environment
-showed. The SBOM SHA-256 is now
+showed. The SBOM SHA-256 became
 `90db77b9f10161ec8bec0a7b3a05426979d64762e891468ca2b6f367a3be22e1`, because the
 SBOM records the source tree.
+
+The current digest is
+`e38375116cb5f6b73c9e266d464ea186756721d685df07fb4f11c8e1bdb974cf`, with SBOM
+SHA-256 `ff622ccd073eab001ba149d6b5c2c409c46199e8dc46848d541e6d93c4699997`, for
+`0.27.0-cw.7`: the five patches for documents of hundreds of pages plus the
+version. It comes from a build with every `dist` and `tsconfig.tsbuildinfo`
+removed first, on Linux, Node 22.24.0 and npm 10.9.9 (2026-12-31).
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -325,6 +333,21 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2026-12-31 for documents of hundreds of pages (`0.27.0-cw.7`), Linux,
+Node 22.24.0 and Chromium 1243 in place of the build Playwright pins:
+
+- TypeScript build: PASS.
+- Node/happy-dom unit tests and Chromium unit tests: PASS, all configurations.
+- Integration tests in Chromium: PASS, 19 files / 158 tests, 12 of them new, 2
+  skipped.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- In CW's own editor, with the same documents and steps as before the patches:
+  the document after copy, format, indentation, typing over, delete, undo and
+  redo across hundreds of blocks was the same, and so was the height of the
+  page.
+- Not re-run: `scripts/verify-cw-app.mjs`. Integration tests in Firefox and
+  WebKit were not run.
 
 Re-run on 2026-12-30 for the integration-test storage patch (still
 `0.27.0-cw.6`), macOS, Node 22.23.1:

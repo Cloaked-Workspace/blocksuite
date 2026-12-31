@@ -12,23 +12,20 @@ export const deleteTextCommand: Command<{
 
   const range = ctx.std.range.textSelectionToRange(textSelection);
   if (!range) return;
-  const selectedElements = ctx.std.range.getSelectedBlockComponentsByRange(
-    range,
-    {
-      mode: 'flat',
-    }
-  );
+  const selectedModels = ctx.std.range.getSelectedModelsByRange(range, {
+    mode: 'flat',
+  });
 
   const { from, to } = textSelection;
 
-  const fromElement = selectedElements.find(el => from.blockId === el.blockId);
-  if (!fromElement) return;
+  const fromModel = selectedModels.find(({ id }) => from.blockId === id);
+  if (!fromModel) return;
 
   let fromText: Text | undefined;
-  if (matchModels(fromElement.model, [RootBlockModel])) {
-    fromText = fromElement.model.props.title;
+  if (matchModels(fromModel, [RootBlockModel])) {
+    fromText = fromModel.props.title;
   } else {
-    fromText = fromElement.model.text;
+    fromText = fromModel.text;
   }
   if (!fromText) return;
   if (!to) {
@@ -46,10 +43,10 @@ export const deleteTextCommand: Command<{
     return next();
   }
 
-  const toElement = selectedElements.find(el => to.blockId === el.blockId);
-  if (!toElement) return;
+  const toModel = selectedModels.find(({ id }) => to.blockId === id);
+  if (!toModel) return;
 
-  const toText = toElement.model.text;
+  const toText = toModel.text;
   if (!toText) return;
 
   fromText.delete(from.index, from.length);
@@ -57,12 +54,11 @@ export const deleteTextCommand: Command<{
 
   fromText.join(toText);
 
-  selectedElements
-    .filter(el => el.model.id !== fromElement.model.id)
-    .forEach(el => {
-      ctx.std.store.deleteBlock(el.model, {
-        bringChildrenTo:
-          el.model.id === toElement.model.id ? fromElement.model : undefined,
+  selectedModels
+    .filter(model => model !== fromModel)
+    .forEach(model => {
+      ctx.std.store.deleteBlock(model, {
+        bringChildrenTo: model === toModel ? fromModel : undefined,
       });
     });
 

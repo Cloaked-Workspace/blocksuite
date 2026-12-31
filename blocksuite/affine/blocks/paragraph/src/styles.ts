@@ -2,7 +2,8 @@ import { unsafeCSSVarV2 } from '@blocksuite/affine-shared/theme';
 import { css } from 'lit';
 
 export const paragraphBlockStyles = css`
-  affine-paragraph {
+  affine-paragraph,
+  .affine-paragraph-light {
     box-sizing: border-box;
     display: block;
     font-size: var(--affine-font-base);
@@ -21,7 +22,8 @@ export const paragraphBlockStyles = css`
     outline: 2px solid ${unsafeCSSVarV2('block/comment/highlightUnderline')};
   }
 
-  affine-paragraph code {
+  affine-paragraph code,
+  .affine-paragraph-light code {
     font-size: calc(var(--affine-font-base) - 3px);
     padding: 0px 4px 2px;
   }
@@ -127,6 +129,12 @@ export const paragraphBlockStyles = css`
     top: 0;
     background: var(--affine-quote-color);
     border-radius: 18px;
+  }
+
+  .affine-paragraph-block-container[data-has-collapsed-siblings='false']
+    affine-paragraph-heading-icon
+    .heading-icon {
+    transform: translateX(-48px);
   }
 
   .affine-paragraph-placeholder {

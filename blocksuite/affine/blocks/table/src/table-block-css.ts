@@ -9,6 +9,25 @@ export const tableContainer = css({
   padding: '10px 0 18px 10px',
   overflowX: 'auto',
   overflowY: 'visible',
+  // Paper does not scroll, so what is cut off there is lost: the columns
+  // share the width there is.
+  '@media print': {
+    overflowX: 'visible',
+    marginInline: '0 !important',
+    paddingInline: 0,
+    '& > div': {
+      width: 'auto !important',
+      paddingInline: '0 !important',
+    },
+    '& table': {
+      width: '100%',
+    },
+    '& td': {
+      width: 'auto !important',
+      minWidth: '0 !important',
+      maxWidth: 'none !important',
+    },
+  },
   userSelect: 'none',
   WebkitUserSelect: 'none',
   '& *': {

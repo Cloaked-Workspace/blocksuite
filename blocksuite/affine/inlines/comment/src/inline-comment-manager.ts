@@ -1,5 +1,5 @@
 import { getInlineEditorByModel } from '@blocksuite/affine-rich-text';
-import { getSelectedBlocksCommand } from '@blocksuite/affine-shared/commands';
+import { getModelsInSelectionCommand } from '@blocksuite/affine-shared/commands';
 import {
   BlockElementCommentManager,
   type CommentId,
@@ -105,24 +105,21 @@ export class InlineCommentManager extends LifeCycleWatcher {
   ) => {
     const needCommentTexts = selections.flatMap(selection => {
       if (!selection.is(TextSelection)) return [];
-      const [_, { selectedBlocks }] = this.std.command
+      const [_, { selectedModels }] = this.std.command
         .chain()
-        .pipe(getSelectedBlocksCommand, {
+        .pipe(getModelsInSelectionCommand, {
           textSelection: selection,
         })
         .run();
 
-      if (!selectedBlocks) return [];
+      if (!selectedModels) return [];
 
       type MakeRequired<T, K extends keyof T> = T & {
         [key in K]: NonNullable<T[key]>;
       };
 
-      return selectedBlocks
-        .map(
-          ({ model }) =>
-            [model, getInlineEditorByModel(this.std, model)] as const
-        )
+      return selectedModels
+        .map(model => [model, getInlineEditorByModel(this.std, model)] as const)
         .filter(
           (
             pair

@@ -20,7 +20,7 @@ patches, and builds it as standalone packages.
 
 ## What differs from AFFiNE's version
 
-- Long documents stay fast to edit.
+- Documents of hundreds of pages open fast and stay fast to edit.
 - The whiteboard works with touch and Apple Pencil on iPad.
 - Image uploads are shown while they are in progress.
 - Embed cards open only `http(s)` links.

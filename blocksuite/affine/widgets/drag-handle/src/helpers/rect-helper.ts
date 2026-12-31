@@ -22,7 +22,7 @@ export class RectHelper {
     if (!hoverBlock) return [];
 
     const selections = this.widget.selectionHelper.selectedBlocks;
-    let blocks: BlockComponent[] = [];
+    let blockIds: string[];
 
     // When current selection is TextSelection, should cover all the blocks in native range
     if (selections.length > 0 && includeTextSelection(selections)) {
@@ -30,13 +30,20 @@ export class RectHelper {
       if (!range) return [];
       const rangeManager = this.widget.std.range;
       if (!rangeManager) return [];
-      blocks = rangeManager.getSelectedBlockComponentsByRange(range, {
-        match: el => el.model.role === 'content',
-        mode: 'highest',
-      });
+      blockIds = rangeManager
+        .getSelectedModelsByRange(range, {
+          match: model => model.role === 'content',
+          mode: 'highest',
+        })
+        .map(({ id }) => id);
     } else {
-      blocks = this.widget.selectionHelper.selectedBlockComponents;
+      blockIds = selections.map(({ blockId }) => blockId);
     }
+    // This is for drawing around them, and a block without a component is far
+    // off the screen.
+    const blocks = blockIds.flatMap(
+      id => this.widget.std.view.peekBlock(id) ?? []
+    );
 
     if (
       containBlock(

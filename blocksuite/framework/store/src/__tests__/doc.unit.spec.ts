@@ -322,3 +322,72 @@ describe('move blocks', () => {
     expect(page.children.map(({ id }) => id)).toEqual(noteIds);
   });
 });
+
+describe('getParent', () => {
+  function setup() {
+    const collection = new TestWorkspace(createTestOptions());
+    collection.meta.initialize();
+    const doc = collection.createDoc('home');
+    doc.load();
+    const store = doc.getStore({ extensions });
+    const page = store.addBlock('affine:page');
+    const note = store.addBlock('affine:note', {}, page);
+    const [a, b, c] = [0, 1, 2].map(() =>
+      store.addBlock('affine:paragraph', {}, note)
+    );
+    const model = (id: string) => store.getBlock(id)!.model;
+    const parent = (id: string) => store.getParent(id)?.id ?? null;
+    return { store, page, note, a, b, c, model, parent };
+  }
+
+  test('follows moves, deletes and undo', () => {
+    const { store, page, note, a, b, c, model, parent } = setup();
+    expect([page, note, a, b, c].map(parent)).toEqual([
+      null,
+      page,
+      note,
+      note,
+      note,
+    ]);
+
+    store.captureSync();
+    store.moveBlocks([model(b)], model(a));
+    store.moveBlocks([model(c)], model(b));
+    expect([a, b, c].map(parent)).toEqual([note, a, b]);
+    store.undo();
+    expect([a, b, c].map(parent)).toEqual([note, note, note]);
+
+    store.captureSync();
+    store.deleteBlock(model(b));
+    expect(parent(b)).toBeNull();
+    store.undo();
+    expect(parent(b)).toBe(note);
+    expect(parent('nothing')).toBeNull();
+  });
+
+  test('a block under a parent that is gone has none', () => {
+    const { store, note, a, b, model, parent } = setup();
+    store.moveBlocks([model(b)], model(a));
+    expect(parent(b)).toBe(a);
+    model(note).yBlock.get('sys:children').delete(0, 1);
+    expect(parent(a)).toBeNull();
+    expect(parent(b)).toBeNull();
+  });
+});
+
+test('store.blocks lists what is there', () => {
+  const collection = new TestWorkspace(createTestOptions());
+  collection.meta.initialize();
+  const doc = collection.createDoc('home');
+  doc.load();
+  const store = doc.getStore({ extensions });
+  const seen: number[] = [];
+  const stop = store.blocks.subscribe(blocks => {
+    seen.push(Object.keys(blocks).length);
+  });
+  const page = store.addBlock('affine:page');
+  const note = store.addBlock('affine:note', {}, page);
+  store.deleteBlock(store.getBlock(note)!.model);
+  expect(seen).toEqual([0, 1, 2, 1]);
+  stop();
+});

@@ -21,6 +21,7 @@ import { WidgetViewIdentifier } from '../../identifier.js';
 import type { RangeManager } from '../../inline/index.js';
 import type { BlockStdScope } from '../../scope/std-scope.js';
 import { PropTypes, requiredProperties } from '../decorators/index.js';
+import { lightBlock, LightBlocks } from '../light-blocks.js';
 import type { ViewStore } from '../view-store.js';
 import { BLOCK_ID_ATTR, WIDGET_ID_ATTR } from './consts.js';
 import { ShadowlessElement } from './shadowless-element.js';
@@ -97,10 +98,19 @@ export class EditorHost extends SignalWatcher(
     model: BlockModel,
     filter?: (model: BlockModel) => boolean
   ): TemplateResult => {
+    const lightBlocks = this.std.get(LightBlocks);
+    const render = lightBlocks.handles(model)
+      ? (child: BlockModel) =>
+          // In a template of its own: `repeat` does not tell a directive that
+          // is the item itself when it takes the item away.
+          html`${lightBlock(lightBlocks, child, model, () =>
+            this._renderModel(child)
+          )}`
+      : this._renderModel;
     return html`${repeat(
       model.children.filter(filter ?? (() => true)),
       child => child.id,
-      child => this._renderModel(child)
+      child => render(child)
     )}`;
   };
 

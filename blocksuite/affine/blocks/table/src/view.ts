@@ -4,11 +4,16 @@ import {
 } from '@blocksuite/affine-ext-loader';
 import { TableModelFlavour } from '@blocksuite/affine-model';
 import { SlashMenuConfigExtension } from '@blocksuite/affine-widget-slash-menu';
-import { BlockViewExtension, FlavourExtension } from '@blocksuite/std';
+import {
+  BlockViewExtension,
+  FlavourExtension,
+  LightBlockRendererExtension,
+} from '@blocksuite/std';
 import { literal } from 'lit/static-html.js';
 
 import { tableSlashMenuConfig } from './configs/slash-menu';
 import { effects } from './effects';
+import { renderLightTable } from './light-table.js';
 import { TableKeymapExtension } from './table-keymap.js';
 
 export class TableViewExtension extends ViewExtensionProvider {
@@ -25,6 +30,7 @@ export class TableViewExtension extends ViewExtensionProvider {
       FlavourExtension(TableModelFlavour),
       TableKeymapExtension,
       BlockViewExtension(TableModelFlavour, literal`affine-table`),
+      LightBlockRendererExtension(TableModelFlavour, renderLightTable),
       SlashMenuConfigExtension(TableModelFlavour, tableSlashMenuConfig),
     ]);
   }

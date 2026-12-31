@@ -40,7 +40,7 @@ import {
   duplicateSelectedModelsCommand,
   getBlockSelectionsCommand,
   getImageSelectionsCommand,
-  getSelectedBlocksCommand,
+  getModelsInSelectionCommand,
   getSelectedModelsCommand,
   getTextSelectionCommand,
 } from '@blocksuite/affine-shared/commands';
@@ -64,12 +64,8 @@ import {
   LinkedPageIcon,
   TeXIcon,
 } from '@blocksuite/icons/lit';
-import {
-  type BlockComponent,
-  BlockSelection,
-  BlockViewIdentifier,
-} from '@blocksuite/std';
-import { toDraftModel } from '@blocksuite/store';
+import { BlockSelection, BlockViewIdentifier } from '@blocksuite/std';
+import { type BlockModel, toDraftModel } from '@blocksuite/store';
 import { html } from 'lit';
 import { repeat } from 'lit/directives/repeat.js';
 
@@ -267,11 +263,11 @@ const turnIntoDatabase = {
   icon: DatabaseTableViewIcon(),
   when({ chain }) {
     const middleware = (count = 0) => {
-      return (ctx: { selectedBlocks: BlockComponent[] }, next: () => void) => {
-        const { selectedBlocks } = ctx;
-        if (!selectedBlocks || selectedBlocks.length === count) return;
+      return (ctx: { selectedModels: BlockModel[] }, next: () => void) => {
+        const { selectedModels } = ctx;
+        if (!selectedModels || selectedModels.length === count) return;
 
-        const allowed = selectedBlocks.every(block =>
+        const allowed = selectedModels.every(block =>
           DATABASE_CONVERT_WHITE_LIST.includes(block.flavour)
         );
         if (!allowed) return;
@@ -282,7 +278,7 @@ const turnIntoDatabase = {
 
     let [ok] = chain
       .pipe(getTextSelectionCommand)
-      .pipe(getSelectedBlocksCommand, {
+      .pipe(getModelsInSelectionCommand, {
         types: ['text'],
       })
       .pipe(middleware(1))
@@ -295,7 +291,7 @@ const turnIntoDatabase = {
         chain.pipe(getBlockSelectionsCommand),
         chain.pipe(getImageSelectionsCommand),
       ])
-      .pipe(getSelectedBlocksCommand, {
+      .pipe(getModelsInSelectionCommand, {
         types: ['block', 'image'],
       })
       .pipe(middleware(0))
@@ -417,21 +413,21 @@ export const builtinToolbarConfig = {
           run({ chain, store, selection }) {
             store.captureSync();
 
-            const [ok, { selectedBlocks = [] }] = chain
+            const [ok, { selectedModels = [] }] = chain
               .pipe(getTextSelectionCommand)
-              .pipe(getSelectedBlocksCommand, {
+              .pipe(getModelsInSelectionCommand, {
                 types: ['text'],
                 mode: 'highest',
               })
               .run();
 
             // If text selection exists, convert to block selection
-            if (ok && selectedBlocks.length) {
+            if (ok && selectedModels.length) {
               selection.setGroup(
                 'note',
-                selectedBlocks.map(block =>
+                selectedModels.map(({ id }) =>
                   selection.create(BlockSelection, {
-                    blockId: block.model.id,
+                    blockId: id,
                   })
                 )
               );

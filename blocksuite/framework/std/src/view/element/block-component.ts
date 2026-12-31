@@ -72,7 +72,7 @@ export class BlockComponent<
     const childModels = this.model.children;
     return childModels
       .map(child => {
-        return this.std.view.getBlock(child.id);
+        return this.std.view.peekBlock(child.id);
       })
       .filter((x): x is BlockComponent => !!x);
   }
@@ -102,6 +102,14 @@ export class BlockComponent<
       return true;
     }
 
+    return false;
+  }
+
+  /**
+   * Whether the component holds something its model does not, and so cannot be
+   * replaced by light markup, see `LightBlocks`.
+   */
+  get keepMounted() {
     return false;
   }
 

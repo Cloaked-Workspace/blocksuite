@@ -6,8 +6,15 @@ first. The reasons and the files involved are in
 
 ## Unreleased
 
+## 0.27.0-cw.7
+
 - The whiteboard and its mind map and template menus work with touch and Apple
   Pencil on iPad.
+- Loading and pasting long documents is faster, and so is changing many blocks
+  at once.
+- Documents of hundreds of pages open faster and take less memory when the
+  application turns on `LightBlocksExtension`.
+- Tables print at their whole width.
 
 ## 0.27.0-cw.6
 

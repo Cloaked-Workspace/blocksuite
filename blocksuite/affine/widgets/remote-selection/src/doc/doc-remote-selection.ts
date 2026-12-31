@@ -123,14 +123,14 @@ export class AffineDocRemoteSelectionWidget extends WidgetComponent {
     if (!range) {
       // If no range, maybe the block is not updated yet
       // We just set the range to the end of the block
-      const block = this.std.view.getBlock(toBlockId);
-      if (!block) return null;
+      const model = this.std.store.getModelById(toBlockId);
+      if (!model) return null;
 
       range = this.std.range.textSelectionToRange(
         this._selectionManager.create(TextSelection, {
           from: {
             blockId: toBlockId,
-            index: block.model.text?.length ?? 0,
+            index: model.text?.length ?? 0,
             length: 0,
           },
           to: null,
@@ -188,7 +188,7 @@ export class AffineDocRemoteSelectionWidget extends WidgetComponent {
     } else if (blockSelections.length > 0) {
       const lastBlockSelection = blockSelections[blockSelections.length - 1];
 
-      const block = this.host.view.getBlock(lastBlockSelection.blockId);
+      const block = this.host.view.getElement(lastBlockSelection.blockId);
       if (block) {
         const rect = block.getBoundingClientRect();
 
@@ -243,12 +243,11 @@ export class AffineDocRemoteSelectionWidget extends WidgetComponent {
     return selectionRects.map(({ blockId, ...rect }) => {
       if (!blockId) return rect;
 
-      const block = this.host.view.getBlock(blockId);
-      if (!block) return rect;
+      const model = this.std.store.getModelById(blockId);
+      if (!model) return rect;
 
-      const isTransparent = this._config.blockSelectionBackgroundTransparent(
-        block.model
-      );
+      const isTransparent =
+        this._config.blockSelectionBackgroundTransparent(model);
 
       return {
         ...rect,

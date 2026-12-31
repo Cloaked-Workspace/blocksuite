@@ -8,6 +8,9 @@ import type { YBlock } from '../block/types.js';
 import { internalPrimitives } from '../block/zod.js';
 
 export class DocCRUD {
+  /** The parent of each block when it was last looked up. */
+  private readonly _parents = new Map<string, string>();
+
   private _rootId: string | null = null;
 
   get root(): string | null {
@@ -256,24 +259,33 @@ export class DocCRUD {
   getParent(targetId: string): string | null {
     const root = this.root;
     if (!root || root === targetId) return null;
+    if (this._isKnownUnder(root, targetId)) {
+      return this._parents.get(targetId) as string;
+    }
 
-    const findParent = (parentId: string): string | null => {
+    // Each block of a long document asks for its parent, so one search finds
+    // the parents of all. The first place a block is found in is its place.
+    this._parents.clear();
+    const visit = (parentId: string) => {
       const parentYBlock = this._yBlocks.get(parentId);
-      if (!parentYBlock) return null;
-
-      const children = parentYBlock.get('sys:children');
-
-      for (const childId of children.toArray()) {
-        if (childId === targetId) return parentId;
-
-        const parent = findParent(childId);
-        if (parent != null) return parent;
+      if (!parentYBlock) return;
+      for (const childId of parentYBlock.get('sys:children').toArray()) {
+        if (childId === root || this._parents.has(childId)) continue;
+        this._parents.set(childId, parentId);
+        visit(childId);
       }
-
-      return null;
     };
+    visit(root);
+    return this._parents.get(targetId) ?? null;
+  }
 
-    return findParent(root);
+  /** Whether what `_parents` says of the block, up to the root, still holds. */
+  private _isKnownUnder(root: string, id: string): boolean {
+    const parentId = this._parents.get(id);
+    if (parentId === undefined) return false;
+    const children = this._yBlocks.get(parentId)?.get('sys:children');
+    if (!children?.toArray().includes(id)) return false;
+    return parentId === root || this._isKnownUnder(root, parentId);
   }
 
   getPrev(id: string) {

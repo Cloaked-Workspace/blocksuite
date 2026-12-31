@@ -56,6 +56,21 @@ export class RichText extends WithDisposable(ShadowlessElement) {
     rich-text .nowrap-lines v-element span {
       white-space: pre !important;
     }
+
+    /* A text drawn without its editor, for a light block. Its lines are to
+       break and measure as those of the editor. */
+    .affine-light-text {
+      width: 100%;
+      cursor: text;
+    }
+
+    .affine-light-text > div > div {
+      display: inline-block;
+      padding: 0 0.5px;
+      word-break: break-word;
+      text-wrap: wrap;
+      white-space-collapse: break-spaces;
+    }
   `;
 
   #verticalScrollContainer: HTMLElement | null = null;
@@ -466,8 +481,7 @@ export class RichText extends WithDisposable(ShadowlessElement) {
 
   @property({ attribute: false })
   accessor verticalScrollContainerGetter:
-    | (() => HTMLElement | null)
-    | undefined = undefined;
+    (() => HTMLElement | null) | undefined = undefined;
 
   @property({ attribute: false })
   accessor vLineRenderer: ((vLine: VLine) => TemplateResult) | undefined;
