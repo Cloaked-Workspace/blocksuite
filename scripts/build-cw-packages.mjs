@@ -298,6 +298,7 @@ if (
 }
 let rewrittenExports = 0;
 let droppedStaleTypes = 0;
+let droppedDevDependencies = 0;
 let rewrittenPackageNames = 0;
 let rewrittenDependencySpecifiers = 0;
 for (const name of packageNames) {
@@ -335,6 +336,13 @@ for (const name of packageNames) {
   if (manifest.types && !existsSync(join(packageRoot, manifest.types))) {
     delete manifest.types;
     droppedStaleTypes += 1;
+  }
+  // The development dependencies are for building and testing here. A consumer
+  // that takes the packages by path (`file:`) installs them too, and then has
+  // vitest, vite and their advisories in its own lockfile.
+  if (manifest.devDependencies) {
+    delete manifest.devDependencies;
+    droppedDevDependencies += 1;
   }
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -822,6 +830,7 @@ writeFileSync(
       rewrittenDeclarationSpecifiers,
       rewrittenExports,
       droppedStaleTypes,
+      droppedDevDependencies,
       accessorFilesDownleveled: accessorFiles,
       vanillaExtractFilesPrecompiled: cssFiles.length,
       packages: inventory,
