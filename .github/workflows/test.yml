@@ -27,6 +27,14 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           persist-credentials: false
+      - name: Check that the current version is in the changelog
+        run: |
+          version=$(sed -n "s/^const distributionVersion = '\(.*\)';$/\1/p" scripts/build-cw-packages.mjs)
+          test -n "$version"
+          grep -qxF "## $version" CHANGELOG.md || {
+            echo "::error file=CHANGELOG.md::Add a '## $version' heading with what changed"
+            exit 1
+          }
       - uses: ./.github/actions/setup
       - run: yarn build
       - run: yarn test:unit
