@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`dfe78b0dcf89e768c0b00073c12cc941ebbe2523`.
+`824acae5bfaea7a788cf6168bb091e3747b6b6fe`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twenty commits listed here.
+verify `04453582…` against upstream, then review the twenty-one commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -374,6 +374,20 @@ but the rewritten commands below are used all the same.
 Images, code blocks, formulas and every other flavour are still mounted
 wherever they are. AFFiNE `v0.27.4` has nothing like it.
 
+## `f80ba1d98b54fb70577573d0f8b02bc2fa2b4280` — on a touch screen, mount blocks only where one writes
+
+Each place a reader passed got components, and the browser gives their memory
+back late. On a touch screen, blocks near the screen stay plain until the
+selection or a tap is among them. With a mouse nothing changes, since the drag
+handle, the table controls and the link card answer to hovering.
+
+| File | Change |
+|---|---|
+| `framework/std/src/view/light-blocks.ts` | whether a mouse is in use, from `(pointer: coarse)` at the start and then from the last `pointermove`; a click on plain markup that is not text to write in is given to the component that replaces it; a block that holds the browser's selection is left to `RangeBinding` |
+| `framework/std/src/inline/range/range-binding.ts` | also mounts the ends of the selection on `focusin`: a tap can place the caret before the editor has the focus |
+| `affine/blocks/paragraph/src/{paragraph-block,styles}.ts` | the rule for heading icons is in the shared styles, not in a style element for every paragraph |
+| `integration-test/src/__tests__/main/light-blocks.spec.ts` | the caret and the checkbox on a touch screen |
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -390,7 +404,7 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 The first five patches, the embed-link patch, the two long-document patches, the
 image-upload patch, the integration-test patch, the three iPad patches
-and the four patches for documents of hundreds of pages are candidates to
+and the five patches for documents of hundreds of pages are candidates to
 propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated
 security reports, so any submission must be authored and verified by a

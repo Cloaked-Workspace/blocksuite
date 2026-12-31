@@ -49,7 +49,7 @@ descends from by 49 commits.
 
 The imported tree is no longer what gets built. A hundred and forty-two files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`dfe78b0dcf89e768c0b00073c12cc941ebbe2523`. Three bound the polynomial regular
+`824acae5bfaea7a788cf6168bb091e3747b6b6fe`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -68,7 +68,7 @@ of pages usable, fifty-three of them for the first time. The first four were car
 conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those twenty commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twenty-one commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -214,9 +214,9 @@ showed. The SBOM SHA-256 became
 SBOM records the source tree.
 
 The current digest is
-`ec13f21f3aceae1fd7faece96f4e9c5756eb5f25cb0300caa00f815792214918`, with SBOM
-SHA-256 `62bd3a52af39267462453994096a640e959e25397b4f0a6f2846ba90564bc234`, for
-`0.27.0-cw.7`: the four patches for documents of hundreds of pages plus the
+`e38375116cb5f6b73c9e266d464ea186756721d685df07fb4f11c8e1bdb974cf`, with SBOM
+SHA-256 `ff622ccd073eab001ba149d6b5c2c409c46199e8dc46848d541e6d93c4699997`, for
+`0.27.0-cw.7`: the five patches for documents of hundreds of pages plus the
 version. It comes from a build with every `dist` and `tsconfig.tsbuildinfo`
 removed first, on Linux, Node 22.24.0 and npm 10.9.9 (2026-12-31).
 
@@ -339,7 +339,7 @@ Node 22.24.0 and Chromium 1243 in place of the build Playwright pins:
 
 - TypeScript build: PASS.
 - Node/happy-dom unit tests and Chromium unit tests: PASS, all configurations.
-- Integration tests in Chromium: PASS, 19 files / 156 tests, 10 of them new, 2
+- Integration tests in Chromium: PASS, 19 files / 158 tests, 12 of them new, 2
   skipped.
 - `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
 - In CW's own editor, with the same documents and steps as before the patches:
