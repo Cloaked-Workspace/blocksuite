@@ -291,13 +291,6 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
 
     return html`
       ${style}
-      <style>
-        .affine-paragraph-block-container[data-has-collapsed-siblings='false']
-          affine-paragraph-heading-icon
-          .heading-icon {
-          transform: translateX(-48px);
-        }
-      </style>
       <div
         class=${classMap({
           'affine-paragraph-block-container': true,

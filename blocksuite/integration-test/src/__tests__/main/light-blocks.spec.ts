@@ -260,4 +260,56 @@ describe('light blocks', () => {
     await wait();
     expect(doc.getBlock(ids[2])!.model.text!.toString()).toContain('!');
   });
+
+  describe('on a touch screen', () => {
+    const touch = () =>
+      window.dispatchEvent(
+        new PointerEvent('pointermove', { pointerType: 'touch' })
+      );
+
+    test('passing by makes no components, and writing does', async () => {
+      touch();
+      await goTo(ids[150]);
+      expect(isLight(ids[150])).toBe(true);
+      expect(live().length).toBeLessThan(5);
+
+      const text = element(ids[150]).querySelector('[data-light-text]')!;
+      const node = document
+        .createTreeWalker(text, NodeFilter.SHOW_TEXT)
+        .nextNode()!;
+      app
+        .querySelector<HTMLElement>('affine-page-root')!
+        .focus({ preventScroll: true });
+      // The focus puts a caret at the beginning, a moment later.
+      await settled();
+      document.getSelection()!.collapse(node, 5);
+      await settled();
+      expect(isLight(ids[150])).toBe(false);
+      expect(isLight(ids[153])).toBe(false);
+      const caret = editor.host!.selection.find(TextSelection);
+      expect(caret?.from).toEqual({ blockId: ids[150], index: 5, length: 0 });
+      expect(document.getSelection()!.anchorNode!.isConnected).toBe(true);
+    });
+
+    test('a checkbox answers the first tap', async () => {
+      const { model } = doc.getBlock(ids[154])!;
+      doc.updateBlock(model, { type: 'todo' });
+      touch();
+      await goTo(ids[154]);
+      expect(isLight(ids[154])).toBe(true);
+      const box = element(ids[154])
+        .querySelector('svg')!
+        .getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      document
+        .elementFromPoint(x, y)!
+        .dispatchEvent(
+          new MouseEvent('click', { bubbles: true, clientX: x, clientY: y })
+        );
+      await vi.waitFor(() =>
+        expect((model.props as { checked?: boolean }).checked).toBe(true)
+      );
+    });
+  });
 });

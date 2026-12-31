@@ -25,7 +25,10 @@ import { BLOCK_ID_ATTR, LIGHT_BLOCK_ID_ATTR } from './element/consts.js';
  *
  * A light block becomes a component again (it is "mounted") when it comes near
  * the screen, when the selection reaches it, or when `std.view.getBlock` asks
- * for it. Without the extension every block is a component, as before.
+ * for it. On a touch screen, coming near is not enough: the blocks there are
+ * mounted when the selection or a tap is among them. Nothing reacts to a pointer
+ * that hovers there, and each place passed would cost memory that a phone gives
+ * back late. Without the extension every block is a component, as before.
  */
 export interface LightRenderContext {
   std: BlockStdScope;
@@ -212,6 +215,9 @@ export class LightBlocks extends LifeCycleWatcher {
 
   private _lastTop = 0;
 
+  /** Whether a mouse is in use, which needs components to hover over. */
+  private _mouse = !matchMedia('(pointer: coarse)').matches;
+
   private _settling = false;
 
   private readonly _slots = new Map<string, Slot>();
@@ -393,6 +399,20 @@ export class LightBlocks extends LifeCycleWatcher {
     return pinned;
   }
 
+  /**
+   * Whether the browser's selection begins or ends in the block. Replacing its
+   * text would lose the caret that a tap just placed; `RangeBinding` mounts
+   * such a block and puts the caret back.
+   */
+  private _holdsNativeSelection({ element }: Slot) {
+    const native = document.getSelection();
+    return (
+      !!element &&
+      (element.contains(native?.anchorNode ?? null) ||
+        element.contains(native?.focusNode ?? null))
+    );
+  }
+
   /** The slots whose elements reach into the given part of the window. */
   private _between(slots: Slot[], top: number, bottom: number) {
     const rects = new Map<Slot, DOMRect>();
@@ -466,11 +486,16 @@ export class LightBlocks extends LifeCycleWatcher {
       }
     }
 
+    const inUse = this._mouse || [...pinned].some(slot => close.has(slot));
+    if (!inUse) {
+      visible.length = 0;
+      near.length = 0;
+    }
     const mount = [
       ...[...pinned].filter(slot => !slot.mounted),
       ...visible.slice(0, MOUNT_VISIBLE),
       ...(visible.length === 0 ? near.slice(0, MOUNT_NEAR) : []),
-    ];
+    ].filter(slot => !this._holdsNativeSelection(slot));
 
     const now = performance.now();
     const unmount: Slot[] = [];
@@ -639,6 +664,43 @@ export class LightBlocks extends LifeCycleWatcher {
     }
   }
 
+  /**
+   * A click on something other than text to write in, such as a checkbox or a
+   * table's cell, reaches nobody in light markup. It is given to what takes
+   * the place of the markup.
+   */
+  private readonly _onClick = async (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target : null;
+    const light = target?.closest(`[${LIGHT_BLOCK_ID_ATTR}]`);
+    const id = light && blockIdOf(light);
+    if (!target || !id || target.closest('a')) return;
+    const inText = !!target.closest(`[${LIGHT_TEXT_ATTR}]`);
+    if (
+      inText &&
+      ((target as HTMLElement).isContentEditable || this.std.store.readonly)
+    )
+      return;
+
+    event.stopPropagation();
+    const block = this.std.view.getBlock(id);
+    await block?.updateComplete;
+    // The inline editor starts after the first update.
+    await block?.updateComplete;
+    const { clientX, clientY } = event;
+    const now = document.elementFromPoint(clientX, clientY);
+    if (!now || !block?.contains(now)) return;
+    if (!inText) {
+      now.dispatchEvent(new MouseEvent('click', event));
+      return;
+    }
+    const caret = document.caretRangeFromPoint?.(clientX, clientY);
+    if (!caret) return;
+    now
+      .closest<HTMLElement>('[contenteditable="true"]')
+      ?.focus({ preventScroll: true });
+    document.getSelection()?.collapse(caret.startContainer, caret.startOffset);
+  };
+
   override mounted() {
     if (!this._config) return;
     this._abort = new AbortController();
@@ -649,6 +711,20 @@ export class LightBlocks extends LifeCycleWatcher {
     window.addEventListener('resize', this.schedule, options);
     window.addEventListener('focus', this.schedule, options);
     document.addEventListener('selectionchange', this.schedule, options);
+    window.addEventListener(
+      'pointermove',
+      ({ pointerType }) => {
+        const mouse = pointerType === 'mouse';
+        if (mouse === this._mouse) return;
+        this._mouse = mouse;
+        this.schedule();
+      },
+      options
+    );
+    this.std.host.addEventListener('click', this._onClick, {
+      capture: true,
+      signal,
+    });
     this.std.host.addEventListener(
       'beforeinput',
       event => {

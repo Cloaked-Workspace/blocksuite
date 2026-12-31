@@ -131,6 +131,12 @@ export const paragraphBlockStyles = css`
     border-radius: 18px;
   }
 
+  .affine-paragraph-block-container[data-has-collapsed-siblings='false']
+    affine-paragraph-heading-icon
+    .heading-icon {
+    transform: translateX(-48px);
+  }
+
   .affine-paragraph-placeholder {
     position: absolute;
     display: none;

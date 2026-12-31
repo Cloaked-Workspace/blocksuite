@@ -462,6 +462,12 @@ export class RangeBinding {
       }, 10)
     );
 
+    // On a touch screen the caret can be there before the focus is, and until
+    // then the selection is not the editor's.
+    this.host.disposables.addFromEvent(this.host, 'focusin', () => {
+      this._mountSelectionEnds().catch(console.error);
+    });
+
     this.host.disposables.add(
       this.host.event.add('beforeInput', ctx => {
         const event = ctx.get('defaultState').event as InputEvent;
