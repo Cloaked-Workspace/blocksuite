@@ -83,6 +83,22 @@ export class ImageBlockPageComponent extends SignalWatcher(
       outline: 2px solid ${unsafeCSSVarV2('block/comment/highlightUnderline')};
     }
 
+    affine-page-image .affine-image-placeholder {
+      width: 100%;
+      border-radius: 8px;
+      background: ${unsafeCSSVarV2('layer/background/secondary')};
+    }
+
+    affine-page-image .affine-image-placeholder img {
+      display: block;
+    }
+
+    @media print {
+      affine-page-image .affine-image-placeholder {
+        background: none;
+      }
+    }
+
     ${imageUploadingStyles}
   `;
 
@@ -277,8 +293,8 @@ export class ImageBlockPageComponent extends SignalWatcher(
       };
     }
 
-    const { width, height } = this._model.props;
-    if (!width || !height) {
+    const size = this.block.reservedSize;
+    if (!size) {
       return {
         width: 'unset',
         height: 'unset',
@@ -286,8 +302,29 @@ export class ImageBlockPageComponent extends SignalWatcher(
     }
 
     return {
-      width: `${width}px`,
+      width: `${size.width}px`,
     };
+  }
+
+  private readonly _handleLoad = ({ target }: Event) => {
+    const { naturalWidth: width, naturalHeight: height } =
+      target as HTMLImageElement;
+    this.block.naturalSize$.value = { width, height };
+  };
+
+  /**
+   * Fetches a picture that is not there from an address, so that a print
+   * waits for it. Until the returned function is called.
+   */
+  showForPrint(url: string) {
+    const placeholder = this.querySelector('.affine-image-placeholder');
+    if (!placeholder) return null;
+
+    const img = document.createElement('img');
+    img.alt = '';
+    img.src = url;
+    placeholder.append(img);
+    return () => img.remove();
   }
 
   private _observeDrag() {
@@ -368,6 +405,11 @@ export class ImageBlockPageComponent extends SignalWatcher(
     const blobUrl = this.block.blobUrl;
     const caption = this.block.model.props.caption$.value ?? 'Image';
     const { error, description, needUpload } = this.state;
+    const natural = this.block.naturalSize$.value ?? this.block.reservedSize;
+    // The picture's own proportions win as soon as it is there.
+    const aspectRatio = natural
+      ? `auto ${natural.width} / ${natural.height}`
+      : undefined;
 
     return html`
       <div
@@ -377,15 +419,24 @@ export class ImageBlockPageComponent extends SignalWatcher(
         })}
         style=${styleMap(imageSize)}
       >
-        <img
-          class="drag-target"
-          draggable="false"
-          loading="lazy"
-          src=${blobUrl}
-          alt=${caption}
-          @error=${this._handleError}
-        />
-
+        ${
+          blobUrl
+            ? html`<img
+                class="drag-target"
+                draggable="false"
+                src=${blobUrl}
+                alt=${caption}
+                style=${styleMap({ aspectRatio })}
+                @load=${this._handleLoad}
+                @error=${this._handleError}
+              />`
+            : html`<div
+                class="affine-image-placeholder drag-target"
+                role="img"
+                aria-label=${caption}
+                style=${styleMap({ aspectRatio })}
+              ></div>`
+        }
         ${imageSelectedRect}
       </div>
 
