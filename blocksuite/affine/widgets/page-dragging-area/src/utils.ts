@@ -3,8 +3,10 @@ import { matchModels } from '@blocksuite/affine-shared/utils';
 import {
   BLOCK_ID_ATTR,
   type BlockComponent,
+  LIGHT_BLOCK_ID_ATTR,
   type PointerEventState,
 } from '@blocksuite/std';
+import type { BlockModel } from '@blocksuite/store';
 
 export type Rect = {
   left: number;
@@ -14,7 +16,7 @@ export type Rect = {
 };
 
 export type BlockInfo = {
-  element: BlockComponent;
+  model: BlockModel;
   rect: Rect;
 };
 
@@ -48,14 +50,12 @@ function filterBlockInfosByParent(
   userRect: Rect,
   filteredBlockInfos: BlockInfo[]
 ) {
-  const targetBlock = parentInfos.element;
+  const { children } = parentInfos.model;
   let results = [parentInfos];
-  if (targetBlock.childElementCount > 0) {
-    const childBlockInfos = targetBlock.childBlocks
-      .map(el =>
-        filteredBlockInfos.find(
-          blockInfo => blockInfo.element.model.id === el.model.id
-        )
+  if (children.length > 0) {
+    const childBlockInfos = children
+      .map(child =>
+        filteredBlockInfos.find(blockInfo => blockInfo.model.id === child.id)
       )
       .filter(block => block) as BlockInfo[];
     const firstIndex = childBlockInfos.findIndex(
@@ -118,14 +118,14 @@ export function getSelectingBlockPaths(
   // oxlint-disable-next-line typescript/prefer-for-of
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i];
-    const parent = blocks[i].element.store.getParent(block.element.model);
+    const parent = block.model.store.getParent(block.model);
     const parentId = parent?.id;
     if (parentId) {
       const isParentInBlocks = blocks.some(
-        block => block.element.model.id === parentId
+        block => block.model.id === parentId
       );
       if (!isParentInBlocks) {
-        blockPaths.push(blocks[i].element.blockId);
+        blockPaths.push(block.model.id);
       }
     }
   }
@@ -138,8 +138,11 @@ export function isDragArea(e: PointerEventState) {
   if (!(el instanceof Element)) {
     return false;
   }
-  const block = el.closest<BlockComponent>(`[${BLOCK_ID_ATTR}]`);
-  if (!block) {
+  const block = el.closest<BlockComponent>(
+    `[${BLOCK_ID_ATTR}],[${LIGHT_BLOCK_ID_ATTR}]`
+  );
+  // A block drawn without a component is one of text.
+  if (!block?.hasAttribute(BLOCK_ID_ATTR)) {
     return false;
   }
   return matchModels(block.model, [RootBlockModel, NoteBlockModel]);

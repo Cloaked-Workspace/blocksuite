@@ -1,7 +1,13 @@
+import type { BlockModel } from '@blocksuite/store';
+
 import { LifeCycleWatcher } from '../../extension/index.js';
 import { TextSelection } from '../../selection/index.js';
 import type { BlockComponent } from '../../view/element/block-component.js';
-import { BLOCK_ID_ATTR } from '../../view/index.js';
+import {
+  BLOCK_ID_ATTR,
+  LIGHT_BLOCK_ID_ATTR,
+  lightTextToDomPoint,
+} from '../../view/index.js';
 import { INLINE_ROOT_ATTR } from '../consts.js';
 import type { InlineRootElement } from '../inline-editor.js';
 import { RANGE_QUERY_EXCLUDE_ATTR, RANGE_SYNC_EXCLUDE_ATTR } from './consts.js';
@@ -72,31 +78,22 @@ export class RangeManager extends LifeCycleWatcher {
   }
 
   /**
-   * @example
-   * aaa
-   *   b[bb
-   *     ccc
-   * ddd
-   *   ee]e
-   *
-   * all mode: [aaa, bbb, ccc, ddd, eee]
-   * flat mode: [bbb, ccc, ddd, eee]
-   * highest mode: [bbb, ddd]
-   *
-   * match function will be evaluated before filtering using mode
+   * The elements of the selected blocks, components and light markup alike. See
+   * `getSelectedBlockComponentsByRange` for the modes.
    */
-  getSelectedBlockComponentsByRange(
+  private _getSelectedElementsByRange(
     range: Range,
     options: {
-      match?: (el: BlockComponent) => boolean;
+      match?: (el: HTMLElement) => boolean;
       mode?: 'all' | 'flat' | 'highest';
-    } = {}
-  ): BlockComponent[] {
+    }
+  ): HTMLElement[] {
     const { mode = 'all', match = () => true } = options;
 
-    let result = Array.from<BlockComponent>(
+    const exclude = `:not([${RANGE_QUERY_EXCLUDE_ATTR}="true"])`;
+    let result = Array.from<HTMLElement>(
       this.std.host.querySelectorAll(
-        `[${BLOCK_ID_ATTR}]:not([${RANGE_QUERY_EXCLUDE_ATTR}="true"])`
+        `[${BLOCK_ID_ATTR}]${exclude},[${LIGHT_BLOCK_ID_ATTR}]${exclude}`
       )
     ).filter(el => range.intersectsNode(el) && match(el));
 
@@ -104,8 +101,15 @@ export class RangeManager extends LifeCycleWatcher {
       return [];
     }
 
-    const firstElement = this.getClosestBlock(range.startContainer);
-    if (!firstElement) return [];
+    const { startContainer } = range;
+    const start =
+      startContainer instanceof Element
+        ? startContainer
+        : startContainer.parentElement;
+    const firstElement = start?.closest<HTMLElement>(
+      `[${BLOCK_ID_ATTR}],[${LIGHT_BLOCK_ID_ATTR}]`
+    );
+    if (!firstElement || this._isRangeSyncExcluded(firstElement)) return [];
     const firstElementIndex = result.indexOf(firstElement);
     if (firstElementIndex === -1) return [];
 
@@ -131,12 +135,74 @@ export class RangeManager extends LifeCycleWatcher {
     return result;
   }
 
+  private _modelOf(element: HTMLElement): BlockModel | null {
+    const id =
+      element.getAttribute(BLOCK_ID_ATTR) ??
+      element.getAttribute(LIGHT_BLOCK_ID_ATTR);
+    return (id && this.std.store.getBlock(id)?.model) || null;
+  }
+
+  /**
+   * The models of the selected blocks, in the order of the document. The same
+   * blocks as `getSelectedBlockComponentsByRange`, but without making a
+   * component of each, which is slow over many pages.
+   */
+  getSelectedModelsByRange(
+    range: Range,
+    options: {
+      match?: (model: BlockModel) => boolean;
+      mode?: 'all' | 'flat' | 'highest';
+    } = {}
+  ): BlockModel[] {
+    const { mode, match = () => true } = options;
+    return this._getSelectedElementsByRange(range, {
+      mode,
+      match: el => {
+        const model = this._modelOf(el);
+        return !!model && match(model);
+      },
+    }).flatMap(el => this._modelOf(el) ?? []);
+  }
+
+  /**
+   * @example
+   * aaa
+   *   b[bb
+   *     ccc
+   * ddd
+   *   ee]e
+   *
+   * all mode: [aaa, bbb, ccc, ddd, eee]
+   * flat mode: [bbb, ccc, ddd, eee]
+   * highest mode: [bbb, ddd]
+   *
+   * match function will be evaluated before filtering using mode
+   */
+  getSelectedBlockComponentsByRange(
+    range: Range,
+    options: {
+      match?: (el: BlockComponent) => boolean;
+      mode?: 'all' | 'flat' | 'highest';
+    } = {}
+  ): BlockComponent[] {
+    // Asking for the component of a light block mounts it.
+    for (const el of this._getSelectedElementsByRange(range, {})) {
+      const id = el.getAttribute(LIGHT_BLOCK_ID_ATTR);
+      if (id) this.std.view.getBlock(id);
+    }
+    const { mode, match = () => true } = options;
+    return this._getSelectedElementsByRange(range, {
+      mode,
+      match: el => match(el as BlockComponent),
+    }) as BlockComponent[];
+  }
+
   override mounted() {
     this.binding = new RangeBinding(this);
   }
 
   queryInlineEditorByPath(path: string) {
-    const block = this.std.host.view.getBlock(path);
+    const block = this.std.host.view.peekBlock(path);
     if (!block) return null;
 
     const inlineRoot = block.querySelector<InlineRootElement>(
@@ -220,33 +286,65 @@ export class RangeManager extends LifeCycleWatcher {
     }
   }
 
+  private _restoring = false;
+
+  /**
+   * Puts a text selection over several blocks back on the page after some of
+   * them have rendered. Once, however many of them ask.
+   */
+  restoreSelection() {
+    if (this._restoring) return;
+    this._restoring = true;
+    queueMicrotask(() => {
+      this._restoring = false;
+      const selection = this.std.selection.find(TextSelection);
+      if (!selection?.to) return;
+      const range = this.textSelectionToRange(selection);
+      const current = this.value;
+      if (
+        !range ||
+        (current?.compareBoundaryPoints(Range.START_TO_START, range) === 0 &&
+          current.compareBoundaryPoints(Range.END_TO_END, range) === 0)
+      ) {
+        return;
+      }
+      this.set(range);
+    });
+  }
+
+  /** A part of a block's text, whether or not the block is a component now. */
+  private _rangeInBlock({
+    blockId,
+    index,
+    length,
+  }: TextSelection['from']): Range | null {
+    if (this.std.view.peekBlock(blockId)) {
+      const editor = this.queryInlineEditorByPath(blockId);
+      return editor?.toDomRange({ index, length }) ?? null;
+    }
+
+    const block = this.std.view.getElement(blockId);
+    if (!block) return null;
+    const start = lightTextToDomPoint(block, index);
+    const end = lightTextToDomPoint(block, index + length);
+    if (!start || !end) return null;
+    const range = document.createRange();
+    range.setStart(...start);
+    range.setEnd(...end);
+    return range;
+  }
+
   textSelectionToRange(selection: TextSelection): Range | null {
     const { from, to } = selection;
 
-    const fromInlineEditor = this.queryInlineEditorByPath(from.blockId);
-    if (!fromInlineEditor) return null;
+    const fromRange = this._rangeInBlock(from);
+    if (!fromRange) return null;
 
-    if (selection.isInSameBlock()) {
-      return fromInlineEditor.toDomRange({
-        index: from.index,
-        length: from.length,
-      });
-    }
+    if (selection.isInSameBlock()) return fromRange;
 
     if (!to) return null;
-    const toInlineEditor = this.queryInlineEditorByPath(to.blockId);
-    if (!toInlineEditor) return null;
-
-    const fromRange = fromInlineEditor.toDomRange({
-      index: from.index,
-      length: from.length,
-    });
-    const toRange = toInlineEditor.toDomRange({
-      index: to.index,
-      length: to.length,
-    });
-
-    if (!fromRange || !toRange) return null;
+    const toRange = this._rangeInBlock(to);
+    if (!toRange) return null;
 
     const range = document.createRange();
     const startContainer = fromRange.startContainer;

@@ -1,7 +1,9 @@
 import { Subject } from 'rxjs';
 
 import { LifeCycleWatcher } from '../extension/index.js';
+import { LIGHT_BLOCK_ID_ATTR } from './element/consts.js';
 import type { BlockComponent, WidgetComponent } from './element/index.js';
+import { LightBlocks } from './light-blocks.js';
 
 type ViewUpdateMethod = 'delete' | 'add';
 
@@ -64,8 +66,34 @@ export class ViewStore extends LifeCycleWatcher {
     });
   };
 
+  /**
+   * The component of the block. A block that is drawn without one gets it now,
+   * see `LightBlocks`; use `peekBlock` to look without that.
+   */
   getBlock = (id: string): BlockComponent | null => {
+    const block = this._blockMap.get(id);
+    if (block) return block;
+    this.std.get(LightBlocks).mount(id);
     return this._blockMap.get(id) ?? null;
+  };
+
+  /** The component of the block, if it has one now. */
+  peekBlock = (id: string): BlockComponent | null => {
+    return this._blockMap.get(id) ?? null;
+  };
+
+  /**
+   * The block's element on the page, for looking at where it is: its component,
+   * or its markup when it is drawn without one.
+   */
+  getElement = (id: string): HTMLElement | null => {
+    return (
+      this.peekBlock(id) ??
+      this.std.get(LightBlocks).elementOf(id) ??
+      this.std.host.querySelector<HTMLElement>(
+        `[${LIGHT_BLOCK_ID_ATTR}="${CSS.escape(id)}"]`
+      )
+    );
   };
 
   getWidget = (

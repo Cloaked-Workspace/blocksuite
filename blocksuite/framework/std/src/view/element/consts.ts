@@ -8,3 +8,5 @@ export const serviceContext = createContext<BlockService>('service');
 export const blockComponentSymbol = Symbol('blockComponent');
 export const WIDGET_ID_ATTR = 'data-widget-id';
 export const BLOCK_ID_ATTR = 'data-block-id';
+/** On a block drawn without a component, see `LightBlocks`. */
+export const LIGHT_BLOCK_ID_ATTR = 'data-light-block-id';

@@ -3,11 +3,16 @@ import {
   ViewExtensionProvider,
 } from '@blocksuite/affine-ext-loader';
 import type { ParagraphBlockModel } from '@blocksuite/affine-model';
-import { BlockViewExtension, FlavourExtension } from '@blocksuite/std';
+import {
+  BlockViewExtension,
+  FlavourExtension,
+  LightBlockRendererExtension,
+} from '@blocksuite/std';
 import { literal } from 'lit/static-html.js';
 import { z } from 'zod';
 
 import { effects } from './effects';
+import { renderLightParagraph } from './light-paragraph.js';
 import { ParagraphMarkdownExtension } from './markdown.js';
 import { ParagraphBlockConfigExtension } from './paragraph-block-config.js';
 import {
@@ -57,6 +62,7 @@ export class ParagraphViewExtension extends ViewExtensionProvider<
     context.register([
       FlavourExtension('affine:paragraph'),
       BlockViewExtension('affine:paragraph', literal`affine-paragraph`),
+      LightBlockRendererExtension('affine:paragraph', renderLightParagraph),
       ParagraphTextKeymapExtension,
       ParagraphKeymapExtension,
       ParagraphBlockConfigExtension({

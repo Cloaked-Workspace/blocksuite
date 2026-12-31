@@ -87,6 +87,11 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
     return this.inlineManager.embedChecker;
   }
 
+  /** Folding a heading in a read-only document is known only here. */
+  override get keepMounted() {
+    return this._readonlyCollapsed;
+  }
+
   get inEdgelessText() {
     return (
       this.topContenteditableElement?.tagName.toLowerCase() ===
@@ -256,7 +261,8 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
       const collapsedSiblingStyles = collapsedSiblings
         .map(
           sibling => `
-            [data-block-id="${sibling.id}"] {
+            [data-block-id="${sibling.id}"],
+            [data-light-block-id="${sibling.id}"] {
               display: none !important;
             }
           `
@@ -346,6 +352,8 @@ export class ParagraphBlockComponent extends CaptionedBlockComponent<ParagraphBl
               : nothing
           }
           <rich-text
+            role=${isHeading ? 'heading' : nothing}
+            aria-level=${isHeading ? type$.value.slice(1) : nothing}
             .yText=${this.model.props.text.yText}
             .inlineEventSource=${this.topContenteditableElement ?? nothing}
             .undoManager=${this.store.history.undoManager}

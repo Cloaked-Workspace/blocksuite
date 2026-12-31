@@ -1,16 +1,13 @@
 import { clearMarksOnDiscontinuousInput } from '@blocksuite/affine-rich-text';
-import { getSelectedBlocksCommand } from '@blocksuite/affine-shared/commands';
+import { getModelsInSelectionCommand } from '@blocksuite/affine-shared/commands';
 import type {
   AffineTextAttributes,
   AffineTextStyleAttributes,
 } from '@blocksuite/affine-shared/types';
 import type { Command, TextSelection } from '@blocksuite/std';
-import {
-  INLINE_ROOT_ATTR,
-  type InlineRootElement,
-} from '@blocksuite/std/inline';
 
 import { FORMAT_TEXT_SUPPORT_FLAVOURS } from './consts.js';
+import { getSelectedInlineEditors } from './selected-editors.js';
 
 // for text selection
 export const formatTextCommand: Command<{
@@ -26,61 +23,55 @@ export const formatTextCommand: Command<{
 
   const success = ctx.std.command
     .chain()
-    .pipe(getSelectedBlocksCommand, {
+    .pipe(getModelsInSelectionCommand, {
       textSelection,
-      filter: el => FORMAT_TEXT_SUPPORT_FLAVOURS.includes(el.model.flavour),
       types: ['text'],
     })
-    .pipe((ctx, next) => {
-      const { selectedBlocks } = ctx;
-      if (!selectedBlocks) return;
+    .pipe(({ selectedModels }, next) => {
+      const models = selectedModels.filter(({ flavour }) =>
+        FORMAT_TEXT_SUPPORT_FLAVOURS.includes(flavour)
+      );
+      if (models.length === 0) return;
 
-      const selectedInlineEditors = selectedBlocks.flatMap(el => {
-        const inlineRoot = el.querySelector<
-          InlineRootElement<AffineTextAttributes>
-        >(`[${INLINE_ROOT_ATTR}]`);
-        if (inlineRoot && inlineRoot.inlineEditor.getInlineRange()) {
-          return inlineRoot.inlineEditor;
+      getSelectedInlineEditors(ctx.std, models, textSelection).forEach(
+        ([inlineEditor, inlineRange]) => {
+          if (inlineRange.length === 0) {
+            const delta = inlineEditor.getDeltaByRangeIndex(inlineRange.index);
+
+            inlineEditor.setMarks({
+              ...inlineEditor.marks,
+              ...Object.fromEntries(
+                Object.entries(styles).map(([key, value]) => {
+                  if (typeof value === 'boolean') {
+                    return [
+                      key,
+                      (inlineEditor.marks &&
+                        inlineEditor.marks[
+                          key as keyof AffineTextAttributes
+                        ]) ||
+                      (delta &&
+                        delta.attributes &&
+                        delta.attributes[key as keyof AffineTextAttributes])
+                        ? null
+                        : value,
+                    ];
+                  }
+                  return [key, value];
+                })
+              ),
+            });
+            clearMarksOnDiscontinuousInput(inlineEditor);
+          } else {
+            inlineEditor.formatText(inlineRange, styles, {
+              mode,
+            });
+          }
         }
-        return [];
-      });
+      );
 
-      selectedInlineEditors.forEach(inlineEditor => {
-        const inlineRange = inlineEditor.getInlineRange();
-        if (!inlineRange) return;
-
-        if (inlineRange.length === 0) {
-          const delta = inlineEditor.getDeltaByRangeIndex(inlineRange.index);
-
-          inlineEditor.setMarks({
-            ...inlineEditor.marks,
-            ...Object.fromEntries(
-              Object.entries(styles).map(([key, value]) => {
-                if (typeof value === 'boolean') {
-                  return [
-                    key,
-                    (inlineEditor.marks &&
-                      inlineEditor.marks[key as keyof AffineTextAttributes]) ||
-                    (delta &&
-                      delta.attributes &&
-                      delta.attributes[key as keyof AffineTextAttributes])
-                      ? null
-                      : value,
-                  ];
-                }
-                return [key, value];
-              })
-            ),
-          });
-          clearMarksOnDiscontinuousInput(inlineEditor);
-        } else {
-          inlineEditor.formatText(inlineRange, styles, {
-            mode,
-          });
-        }
-      });
-
-      Promise.all(selectedBlocks.map(el => el.updateComplete))
+      Promise.all(
+        models.map(({ id }) => ctx.std.view.peekBlock(id)?.updateComplete)
+      )
         .then(() => {
           ctx.std.range.syncTextSelectionToRange(textSelection);
         })

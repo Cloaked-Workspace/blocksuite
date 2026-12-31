@@ -2,10 +2,15 @@ import {
   type ViewExtensionContext,
   ViewExtensionProvider,
 } from '@blocksuite/affine-ext-loader';
-import { BlockViewExtension, FlavourExtension } from '@blocksuite/std';
+import {
+  BlockViewExtension,
+  FlavourExtension,
+  LightBlockRendererExtension,
+} from '@blocksuite/std';
 import { literal } from 'lit/static-html.js';
 
 import { effects } from './effects.js';
+import { renderLightList } from './light-list.js';
 import { ListKeymapExtension, ListTextKeymapExtension } from './list-keymap.js';
 import { ListMarkdownExtension } from './markdown.js';
 
@@ -22,6 +27,7 @@ export class ListViewExtension extends ViewExtensionProvider {
     context.register([
       FlavourExtension('affine:list'),
       BlockViewExtension('affine:list', literal`affine-list`),
+      LightBlockRendererExtension('affine:list', renderLightList),
       ListKeymapExtension,
       ListTextKeymapExtension,
       ListMarkdownExtension,

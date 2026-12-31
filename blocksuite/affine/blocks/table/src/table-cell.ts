@@ -38,7 +38,6 @@ import { ref } from 'lit/directives/ref.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
 import { colorList } from './color';
-import { ColumnMaxWidth, DefaultColumnWidth } from './consts';
 import type { SelectionController } from './selection-controller';
 import {
   type TableAreaSelection,
@@ -59,6 +58,7 @@ import {
   threePointerIconStyle,
 } from './table-cell-css';
 import type { TableDataManager } from './table-data-manager';
+import { cellStyle } from './utils';
 export const TableCellComponentName = 'affine-table-cell';
 export class TableCell extends SignalWatcher(
   WithDisposable(ShadowlessElement)
@@ -533,14 +533,8 @@ export class TableCell extends SignalWatcher(
   });
 
   tdStyle() {
-    const columnWidth = this.virtualWidth$.value ?? this.column?.width;
-    const backgroundColor =
-      this.column?.backgroundColor ?? this.row?.backgroundColor ?? undefined;
-    return styleMap({
-      backgroundColor,
-      minWidth: columnWidth ? `${columnWidth}px` : `${DefaultColumnWidth}px`,
-      maxWidth: columnWidth ? `${columnWidth}px` : `${ColumnMaxWidth}px`,
-    });
+    const width = this.virtualWidth$.value ?? this.column?.width;
+    return styleMap(cellStyle({ ...this.column, width }, this.row));
   }
 
   showColumnIndicator$ = computed(() => {

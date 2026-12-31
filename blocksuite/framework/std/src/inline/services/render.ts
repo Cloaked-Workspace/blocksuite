@@ -175,6 +175,7 @@ export class RenderService<TextAttributes extends BaseTextAttributes> {
         }
         this._rendering = false;
         this.editor.slots.renderComplete.next();
+        if (this.editor.inlineRangeProvider.restoreSelection?.()) return;
         this.editor.syncInlineRange();
       })
       .catch(error => {
