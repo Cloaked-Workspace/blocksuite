@@ -3,6 +3,7 @@ import { signal } from '@preact/signals-core';
 
 import { TextSelection } from '../../selection/index.js';
 import type { BlockComponent } from '../../view/element/block-component.js';
+import { LightBlocksExtension } from '../../view/light-blocks.js';
 import { isActiveInEditor } from './active.js';
 
 export const getInlineRangeProvider: (
@@ -91,15 +92,32 @@ export const getInlineRangeProvider: (
       selectionManager.setGroup('note', [textSelection]);
     }
   };
-  const inlineRange$: InlineRangeProvider['inlineRange$'] = signal(null);
+  /**
+   * A light block (see `LightBlocks`) can get its component in the middle of a
+   * selection that was made before.
+   */
+  const initialInlineRange = (): InlineRange | null => {
+    if (!element.std.getOptional(LightBlocksExtension.identifier)) return null;
+    const textSelection = selectionManager.find(TextSelection);
+    const { text } = element.model;
+    if (!textSelection || !text || !isActiveInEditor(editorHost)) return null;
+
+    const { from, to } = textSelection;
+    const end = [from, to].find(end => end?.blockId === element.blockId);
+    if (end) return { index: end.index, length: end.length };
+    return to && rangeManager.value?.intersectsNode(element)
+      ? { index: 0, length: text.length }
+      : null;
+  };
+  const inlineRange$: InlineRangeProvider['inlineRange$'] =
+    signal(initialInlineRange());
 
   element.disposables.add(
     selectionManager.slots.changed.subscribe(selections => {
       if (!isActiveInEditor(editorHost)) return;
 
       const textSelection = selections.find(s => s.type === 'text') as
-        | TextSelection
-        | undefined;
+        TextSelection | undefined;
       const range = rangeManager.value;
       if (!range || !textSelection) {
         inlineRange$.value = null;
@@ -111,8 +129,17 @@ export const getInlineRangeProvider: (
     })
   );
 
+  const restoreSelection = () => {
+    if (!inlineRange$.peek()) return false;
+    const textSelection = selectionManager.find(TextSelection);
+    if (!textSelection?.to) return false;
+    rangeManager.restoreSelection();
+    return true;
+  };
+
   return {
     setInlineRange,
     inlineRange$,
+    restoreSelection,
   };
 };

@@ -30,6 +30,12 @@ export type InlineRootElement<
 export interface InlineRangeProvider {
   inlineRange$: Signal<InlineRange | null>;
   setInlineRange(inlineRange: InlineRange | null): void;
+  /**
+   * Called when the editor has rendered. Returns true if the selection goes
+   * beyond this editor: the provider then puts it back on the page as a whole,
+   * and the editor must not select its own part alone.
+   */
+  restoreSelection?(): boolean;
 }
 
 export class InlineEditor<

@@ -1,12 +1,9 @@
-import { getSelectedBlocksCommand } from '@blocksuite/affine-shared/commands';
+import { getModelsInSelectionCommand } from '@blocksuite/affine-shared/commands';
 import type { AffineTextAttributes } from '@blocksuite/affine-shared/types';
 import type { BlockSelection, Command } from '@blocksuite/std';
-import {
-  INLINE_ROOT_ATTR,
-  type InlineRootElement,
-} from '@blocksuite/std/inline';
 
 import { FORMAT_BLOCK_SUPPORT_FLAVOURS } from './consts.js';
+import { getSelectedInlineEditors } from './selected-editors.js';
 
 // for block selection
 export const formatBlockCommand: Command<{
@@ -30,42 +27,21 @@ export const formatBlockCommand: Command<{
 
   const success = ctx.std.command
     .chain()
-    .pipe(getSelectedBlocksCommand, {
+    .pipe(getModelsInSelectionCommand, {
       blockSelections,
-      filter: el => FORMAT_BLOCK_SUPPORT_FLAVOURS.includes(el.model.flavour),
       types: ['block'],
     })
-    .pipe((ctx, next) => {
-      const { selectedBlocks } = ctx;
-      if (!selectedBlocks) {
-        console.error(
-          '`selectedBlocks` is required, you need to pass it in args or use `getSelectedBlocksCommand` command before adding this command to the pipeline.'
-        );
-        return;
-      }
+    .pipe(({ selectedModels }, next) => {
+      const models = selectedModels.filter(({ flavour }) =>
+        FORMAT_BLOCK_SUPPORT_FLAVOURS.includes(flavour)
+      );
+      if (models.length === 0) return;
 
-      const selectedInlineEditors = selectedBlocks.flatMap(el => {
-        const inlineRoot = el.querySelector<
-          InlineRootElement<AffineTextAttributes>
-        >(`[${INLINE_ROOT_ATTR}]`);
-        if (inlineRoot) {
-          return inlineRoot.inlineEditor;
+      getSelectedInlineEditors(ctx.std, models).forEach(
+        ([inlineEditor, inlineRange]) => {
+          inlineEditor.formatText(inlineRange, styles, { mode });
         }
-        return [];
-      });
-
-      selectedInlineEditors.forEach(inlineEditor => {
-        inlineEditor.formatText(
-          {
-            index: 0,
-            length: inlineEditor.yTextLength,
-          },
-          styles,
-          {
-            mode,
-          }
-        );
-      });
+      );
 
       next();
     })

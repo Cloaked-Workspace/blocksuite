@@ -2,7 +2,12 @@ import type { BaseSelection, BlockModel } from '@blocksuite/store';
 import throttle from 'lodash-es/throttle';
 
 import { TextSelection } from '../../selection/index.js';
-import { BLOCK_ID_ATTR, EditorHost } from '../../view/index.js';
+import {
+  BLOCK_ID_ATTR,
+  domPointToLightText,
+  EditorHost,
+  LIGHT_BLOCK_ID_ATTR,
+} from '../../view/index.js';
 import { isActiveInEditor } from './active.js';
 import { RANGE_SYNC_EXCLUDE_ATTR } from './consts.js';
 import type { RangeManager } from './range-manager.js';
@@ -11,8 +16,7 @@ import type { RangeManager } from './range-manager.js';
  */
 export class RangeBinding {
   private _compositionStartCallback:
-    | ((event: CompositionEvent) => Promise<void>)
-    | null = null;
+    ((event: CompositionEvent) => Promise<void>) | null = null;
 
   private readonly _computePath = (modelId: string) => {
     const block = this.host.std.store.getBlock(modelId)?.model;
@@ -40,7 +44,7 @@ export class RangeBinding {
     const range = this.rangeManager?.value;
     if (!range) return;
 
-    const blocks = this.rangeManager.getSelectedBlockComponentsByRange(range, {
+    const blocks = this.rangeManager.getSelectedModelsByRange(range, {
       mode: 'flat',
     });
 
@@ -48,8 +52,8 @@ export class RangeBinding {
     const end = blocks.at(-1);
     if (!start || !end) return;
 
-    const startText = start.model.text;
-    const endText = end.model.text;
+    const startText = start.text;
+    const endText = end.text;
     if (!startText || !endText) return;
 
     event.preventDefault();
@@ -65,9 +69,9 @@ export class RangeBinding {
         // delete from lowest to highest
         .reverse()
         .forEach(block => {
-          const parent = this.host.store.getParent(block.model);
+          const parent = this.host.store.getParent(block);
           if (!parent) return;
-          this.host.store.deleteBlock(block.model, {
+          this.host.store.deleteBlock(block, {
             bringChildrenTo: parent,
           });
         });
@@ -105,7 +109,7 @@ export class RangeBinding {
     const range = this.rangeManager?.value;
     if (!range) return;
 
-    const blocks = this.rangeManager.getSelectedBlockComponentsByRange(range, {
+    const blocks = this.rangeManager.getSelectedModelsByRange(range, {
       mode: 'flat',
     });
 
@@ -113,8 +117,8 @@ export class RangeBinding {
     const end = blocks.at(-1);
     if (!start || !end) return;
 
-    const startText = start.model.text;
-    const endText = end.model.text;
+    const startText = start.text;
+    const endText = end.text;
     if (!startText || !endText) return;
 
     this._compositionStartCallback = async event => {
@@ -142,9 +146,9 @@ export class RangeBinding {
           // delete from lowest to highest
           .reverse()
           .forEach(block => {
-            const parent = this.host.store.getParent(block.model);
+            const parent = this.host.store.getParent(block);
             if (!parent) return;
-            this.host.store.deleteBlock(block.model, {
+            this.host.store.deleteBlock(block, {
               bringChildrenTo: parent,
             });
           });
@@ -172,6 +176,9 @@ export class RangeBinding {
       this._prevTextSelection = null;
       return;
     }
+
+    // Moving the ends of the selection brings the event back.
+    if (await this._mountSelectionEnds()) return;
 
     await this._waitForSelectedBlocks(this._getNativeSelectionBlockIds());
 
@@ -333,6 +340,53 @@ export class RangeBinding {
       .catch(console.error);
   };
 
+  /**
+   * Gives the blocks where the browser's selection begins and ends their
+   * components, when they are light, and keeps the selection where it was.
+   */
+  private readonly _mountSelectionEnds = async () => {
+    const selection = document.getSelection();
+    if (!selection?.anchorNode || !selection.focusNode) return false;
+
+    const lightEnd = (node: Node, offset: number) => {
+      const block = getElement(node)?.closest(`[${LIGHT_BLOCK_ID_ATTR}]`);
+      const id = block?.getAttribute(LIGHT_BLOCK_ID_ATTR);
+      if (!block || !id || !this.host.contains(block)) return null;
+      return { id, index: domPointToLightText(block, node, offset) };
+    };
+    const { anchorNode, anchorOffset, focusNode, focusOffset } = selection;
+    const ends = [
+      lightEnd(anchorNode, anchorOffset),
+      lightEnd(focusNode, focusOffset),
+    ] as const;
+    if (!ends[0] && !ends[1]) return false;
+
+    const mounted = ends.map(end => end && this.host.view.getBlock(end.id));
+    for (const block of mounted) {
+      await block?.updateComplete;
+      // The inline editor starts after the first update.
+      await block?.updateComplete;
+    }
+
+    const point = (
+      end: (typeof ends)[number],
+      node: Node,
+      offset: number
+    ): [Node, number] | null => {
+      if (!end) return node.isConnected ? [node, offset] : null;
+      if (end.index === null) return null;
+      const range = this.rangeManager
+        .queryInlineEditorByPath(end.id)
+        ?.toDomRange({ index: end.index, length: 0 });
+      return range ? [range.startContainer, range.startOffset] : null;
+    };
+    const anchor = point(ends[0], anchorNode, anchorOffset);
+    const focus = point(ends[1], focusNode, focusOffset);
+    if (!anchor || !focus) return false;
+    selection.setBaseAndExtent(...anchor, ...focus);
+    return true;
+  };
+
   private readonly _getNativeSelectionBlockIds = () => {
     const selection = document.getSelection();
     return [selection?.anchorNode, selection?.focusNode].map(node =>
@@ -407,6 +461,12 @@ export class RangeBinding {
         this._onNativeSelectionChanged().catch(console.error);
       }, 10)
     );
+
+    // On a touch screen the caret can be there before the focus is, and until
+    // then the selection is not the editor's.
+    this.host.disposables.addFromEvent(this.host, 'focusin', () => {
+      this._mountSelectionEnds().catch(console.error);
+    });
 
     this.host.disposables.add(
       this.host.event.add('beforeInput', ctx => {

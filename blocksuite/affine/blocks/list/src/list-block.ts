@@ -79,6 +79,11 @@ export class ListBlockComponent extends CaptionedBlockComponent<ListBlockModel> 
     return this.inlineManager.embedChecker;
   }
 
+  /** Folding a list in a read-only document is known only here. */
+  override get keepMounted() {
+    return this._readonlyCollapsed !== this.model.props.collapsed;
+  }
+
   get inlineManager() {
     return this.std.get(DefaultInlineManagerExtension.identifier);
   }

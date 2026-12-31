@@ -477,14 +477,13 @@ class NoteKeymap {
           return;
         }
 
-        const { view, store, selection } = ctx.std;
+        const { store, selection } = ctx.std;
 
-        const element = view.getBlock(blockSelection.blockId);
-        if (!element) {
+        const model = store.getBlock(blockSelection.blockId)?.model;
+        if (!model) {
           return;
         }
 
-        const { model } = element;
         const parent = store.getParent(model);
         if (!parent) {
           return;

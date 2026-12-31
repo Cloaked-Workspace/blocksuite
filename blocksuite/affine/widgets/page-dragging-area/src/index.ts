@@ -5,8 +5,9 @@ import {
   getScrollContainer,
 } from '@blocksuite/affine-shared/utils';
 import {
-  BlockComponent,
+  BLOCK_ID_ATTR,
   BlockSelection,
+  LIGHT_BLOCK_ID_ATTR,
   type PointerEventState,
   WidgetComponent,
   WidgetViewExtension,
@@ -121,40 +122,35 @@ export class AffinePageDraggingAreaWidget extends WidgetComponent<RootBlockModel
     }
     const { scrollLeft, scrollTop } = this._viewport;
 
-    const getAllNodeFromTree = (): BlockComponent[] => {
-      const blocks: BlockComponent[] = [];
-      this.host.view.walkThrough(node => {
-        const view = node;
-        if (!(view instanceof BlockComponent)) {
-          return true;
-        }
-        if (
-          view.model.role !== 'root' &&
-          !AffinePageDraggingAreaWidget.excludeFlavours.includes(
-            view.model.flavour
-          )
-        ) {
-          blocks.push(view);
-        }
-        return;
-      });
-      return blocks;
-    };
-
-    const elements = getAllNodeFromTree();
-
-    return elements.map(element => {
+    const blocks: BlockInfo[] = [];
+    // Blocks drawn without a component are selected like the others.
+    const elements = this.host.querySelectorAll<HTMLElement>(
+      `[${BLOCK_ID_ATTR}],[${LIGHT_BLOCK_ID_ATTR}]`
+    );
+    for (const element of elements) {
+      const id =
+        element.getAttribute(BLOCK_ID_ATTR) ??
+        element.getAttribute(LIGHT_BLOCK_ID_ATTR);
+      const model = id && this.store.getBlock(id)?.model;
+      if (
+        !model ||
+        model.role === 'root' ||
+        AffinePageDraggingAreaWidget.excludeFlavours.includes(model.flavour)
+      ) {
+        continue;
+      }
       const bounding = element.getBoundingClientRect();
-      return {
-        element,
+      blocks.push({
+        model,
         rect: {
           left: bounding.left + scrollLeft,
           top: bounding.top + scrollTop,
           width: bounding.width,
           height: bounding.height,
         },
-      };
-    });
+      });
+    }
+    return blocks;
   }
 
   private get _viewport() {

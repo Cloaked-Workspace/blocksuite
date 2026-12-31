@@ -32,9 +32,9 @@ const BulletIcons = [
 export function getListIcon(
   model: ListBlockModel,
   showChildren: boolean,
-  onClick: (e: MouseEvent) => void
+  onClick: (e: MouseEvent) => void,
+  deep = getListDeep(model)
 ) {
-  const deep = getListDeep(model);
   switch (model.props.type) {
     case 'bulleted':
       return html`<div

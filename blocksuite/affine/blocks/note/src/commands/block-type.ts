@@ -10,7 +10,7 @@ import {
 } from '@blocksuite/affine-rich-text';
 import {
   getBlockSelectionsCommand,
-  getSelectedBlocksCommand,
+  getModelsInSelectionCommand,
   getTextSelectionCommand,
 } from '@blocksuite/affine-shared/commands';
 import {
@@ -22,6 +22,7 @@ import {
   type BlockComponent,
   BlockSelection,
   type Command,
+  LightBlocksExtension,
   TextSelection,
 } from '@blocksuite/std';
 import type { BlockModel } from '@blocksuite/store';
@@ -43,37 +44,35 @@ export const updateBlockType: Command<
   const host = std.host;
   const doc = std.store;
 
-  const getSelectedBlocks = () => {
-    let { selectedBlocks } = ctx;
+  const getSelectedModels = () => {
+    let selectedModels = ctx.selectedBlocks?.map(({ model }) => model);
 
-    if (selectedBlocks == null) {
+    if (selectedModels == null) {
       const [result, ctx] = std.command
         .chain()
         .tryAll(chain => [
           chain.pipe(getTextSelectionCommand),
           chain.pipe(getBlockSelectionsCommand),
         ])
-        .pipe(getSelectedBlocksCommand, { types: ['text', 'block'] })
+        .pipe(getModelsInSelectionCommand, { types: ['text', 'block'] })
         .run();
       if (result) {
-        selectedBlocks = ctx.selectedBlocks;
+        selectedModels = ctx.selectedModels;
       }
     }
 
-    return selectedBlocks;
+    return selectedModels;
   };
 
-  const selectedBlocks = getSelectedBlocks();
-  if (!selectedBlocks || selectedBlocks.length === 0) return false;
+  const blockModels = getSelectedModels();
+  if (!blockModels || blockModels.length === 0) return false;
 
-  const blockModels = selectedBlocks.map(ele => ele.model);
-
-  const hasSameDoc = selectedBlocks.every(block => block.store === doc);
+  const hasSameDoc = blockModels.every(model => model.store === doc);
   if (!hasSameDoc) {
     // doc check
     console.error(
       'Not all models have the same doc instance, the result for update text type may not be correct',
-      selectedBlocks
+      blockModels
     );
   }
 
@@ -163,9 +162,12 @@ export const updateBlockType: Command<
     const firstNewModel = updatedBlocks[0];
     const lastNewModel = updatedBlocks[updatedBlocks.length - 1];
 
-    const allTextUpdated = updatedBlocks.map(model =>
-      onModelTextUpdated(std, model)
-    );
+    // Waiting for a block gives it a component. In a long document only the ends
+    // of the selection need theirs.
+    const awaited = std.getOptional(LightBlocksExtension.identifier)
+      ? [...new Set([firstNewModel, lastNewModel])]
+      : updatedBlocks;
+    const allTextUpdated = awaited.map(model => onModelTextUpdated(std, model));
     const selectionManager = host.selection;
     const textSelection = selectionManager.find(TextSelection);
     if (!textSelection) {

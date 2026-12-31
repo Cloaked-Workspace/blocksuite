@@ -24,6 +24,7 @@ import {
 } from '../identifier.js';
 import { RangeManager } from '../inline/index.js';
 import { EditorHost } from '../view/element/index.js';
+import { LightBlocks } from '../view/light-blocks.js';
 import { ViewStore } from '../view/view-store.js';
 
 export interface BlockStdOptions {
@@ -37,6 +38,7 @@ export const internalExtensions = [
   UIEventDispatcher,
   RangeManager,
   ViewStore,
+  LightBlocks,
   Clipboard,
   GfxController,
   GfxSelectionManager,

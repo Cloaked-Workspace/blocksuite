@@ -14,7 +14,7 @@ import {
 import type { BaseSelection, BlockModel } from '@blocksuite/store';
 import { signal } from '@preact/signals-core';
 
-import { getSelectedBlocksCommand } from '../../commands';
+import { getModelsInSelectionCommand } from '../../commands';
 import { ImageSelection } from '../../selection';
 import { matchModels } from '../../utils';
 import { type CommentId, CommentProviderIdentifier } from './comment-provider';
@@ -81,14 +81,14 @@ export class BlockElementCommentManager extends LifeCycleWatcher {
     const noTextBlocksFromTextRange = selections
       .filter((s): s is TextSelection => s.is(TextSelection))
       .flatMap(s => {
-        const [_, { selectedBlocks }] = this.std.command.exec(
-          getSelectedBlocksCommand,
+        const [_, { selectedModels }] = this.std.command.exec(
+          getModelsInSelectionCommand,
           {
             textSelection: s,
           }
         );
-        if (!selectedBlocks) return [];
-        return selectedBlocks.map(b => b.model).filter(m => !m.text);
+        if (!selectedModels) return [];
+        return selectedModels.filter(m => !m.text);
       });
 
     const blocksFromBlockSelection = selections

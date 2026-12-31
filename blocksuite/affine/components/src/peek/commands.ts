@@ -8,6 +8,7 @@ import type { BlockComponent, Command, InitCommandCtx } from '@blocksuite/std';
 import { isPeekable, peek } from './peekable.js';
 
 const getSelectedPeekableBlocks = (cmd: InitCommandCtx) => {
+  // A block drawn without a component is one of text, and cannot be peeked.
   const [result, ctx] = cmd.std.command
     .chain()
     .tryAll(chain => [

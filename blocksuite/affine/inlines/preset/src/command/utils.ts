@@ -1,6 +1,6 @@
 import {
   getBlockSelectionsCommand,
-  getSelectedBlocksCommand,
+  getModelsInSelectionCommand,
   getTextSelectionCommand,
 } from '@blocksuite/affine-shared/commands';
 import type {
@@ -15,7 +15,6 @@ import {
 } from '@blocksuite/std';
 import {
   INLINE_ROOT_ATTR,
-  type InlineEditor,
   type InlineRange,
   type InlineRootElement,
 } from '@blocksuite/std/inline';
@@ -25,9 +24,10 @@ import {
   FORMAT_NATIVE_SUPPORT_FLAVOURS,
   FORMAT_TEXT_SUPPORT_FLAVOURS,
 } from './consts.js';
+import { getSelectedInlineEditors } from './selected-editors.js';
 
 function getCombinedFormatFromInlineEditors(
-  inlineEditors: [AffineInlineEditor, InlineRange | null][]
+  inlineEditors: SelectedInlineEditor[]
 ): AffineTextAttributes {
   const formatArr: AffineTextAttributes[] = [];
   inlineEditors.forEach(([inlineEditor, inlineRange]) => {
@@ -54,58 +54,28 @@ function getCombinedFormatFromInlineEditors(
   });
 }
 
-function getSelectedInlineEditors(
-  blocks: BlockComponent[],
-  filter: (
-    inlineRoot: InlineRootElement<AffineTextAttributes>
-  ) => InlineEditor<AffineTextAttributes> | []
-) {
-  return blocks.flatMap(el => {
-    const inlineRoot = el.querySelector<
-      InlineRootElement<AffineTextAttributes>
-    >(`[${INLINE_ROOT_ATTR}]`);
-
-    if (inlineRoot) {
-      return filter(inlineRoot);
-    }
-    return [];
-  });
-}
+type SelectedInlineEditor = [AffineInlineEditor, InlineRange | null];
 
 function handleCurrentSelection(
   chain: Chain<InitCommandCtx>,
   handler: (
-    type: 'text' | 'block' | 'native',
-    inlineEditors: InlineEditor<AffineTextAttributes>[]
+    inlineEditors: SelectedInlineEditor[]
   ) => { textAttributes: AffineTextAttributes } | boolean | void
 ): Chain<InitCommandCtx & { textAttributes: AffineTextAttributes }> {
   return chain.try(chain => [
     // text selection, corresponding to `formatText` command
     chain
       .pipe(getTextSelectionCommand)
-      .pipe(getSelectedBlocksCommand, {
-        types: ['text'],
-        filter: el => FORMAT_TEXT_SUPPORT_FLAVOURS.includes(el.model.flavour),
-      })
+      .pipe(getModelsInSelectionCommand, { types: ['text'] })
       .pipe((ctx, next) => {
-        const { selectedBlocks } = ctx;
-        if (!selectedBlocks) {
-          console.error(
-            '`selectedBlocks` is required, you need to pass it in args or use `getSelectedBlocksCommand` command before adding this command to the pipeline.'
-          );
-          return false;
-        }
-
-        const selectedInlineEditors = getSelectedInlineEditors(
-          selectedBlocks,
-          inlineRoot => {
-            const inlineRange = inlineRoot.inlineEditor.getInlineRange();
-            if (!inlineRange) return [];
-            return inlineRoot.inlineEditor;
-          }
+        const models = ctx.selectedModels.filter(({ flavour }) =>
+          FORMAT_TEXT_SUPPORT_FLAVOURS.includes(flavour)
         );
+        if (models.length === 0) return false;
 
-        const result = handler('text', selectedInlineEditors);
+        const result = handler(
+          getSelectedInlineEditors(ctx.std, models, ctx.currentTextSelection)
+        );
         if (!result) return false;
         if (result === true) {
           return next();
@@ -115,28 +85,18 @@ function handleCurrentSelection(
     // block selection, corresponding to `formatBlock` command
     chain
       .pipe(getBlockSelectionsCommand)
-      .pipe(getSelectedBlocksCommand, {
-        types: ['block'],
-        filter: el => FORMAT_BLOCK_SUPPORT_FLAVOURS.includes(el.model.flavour),
-      })
+      .pipe(getModelsInSelectionCommand, { types: ['block'] })
       .pipe((ctx, next) => {
-        const { selectedBlocks } = ctx;
-        if (!selectedBlocks) {
-          console.error(
-            '`selectedBlocks` is required, you need to pass it in args or use `getSelectedBlocksCommand` command before adding this command to the pipeline.'
-          );
-          return false;
-        }
-
-        const selectedInlineEditors = getSelectedInlineEditors(
-          selectedBlocks,
-          inlineRoot =>
-            inlineRoot.inlineEditor.yTextLength > 0
-              ? inlineRoot.inlineEditor
-              : []
+        const models = ctx.selectedModels.filter(({ flavour }) =>
+          FORMAT_BLOCK_SUPPORT_FLAVOURS.includes(flavour)
         );
+        if (models.length === 0) return false;
 
-        const result = handler('block', selectedInlineEditors);
+        const result = handler(
+          getSelectedInlineEditors(ctx.std, models).filter(
+            ([inlineEditor]) => inlineEditor.yTextLength > 0
+          )
+        );
         if (!result) return false;
         if (result === true) {
           return next();
@@ -162,9 +122,12 @@ function handleCurrentSelection(
           }
           return false;
         })
-        .map((el): AffineInlineEditor => el.inlineEditor);
+        .map(({ inlineEditor }): SelectedInlineEditor => [
+          inlineEditor,
+          inlineEditor.getInlineRange(),
+        ]);
 
-      const result = handler('native', selectedInlineEditors);
+      const result = handler(selectedInlineEditors);
       if (!result) return false;
       if (result === true) {
         return next();
@@ -175,36 +138,16 @@ function handleCurrentSelection(
 }
 
 export function getCombinedTextAttributes(chain: Chain<InitCommandCtx>) {
-  return handleCurrentSelection(chain, (type, inlineEditors) => {
-    if (type === 'text') {
-      return {
-        textAttributes: getCombinedFormatFromInlineEditors(
-          inlineEditors.map(e => [e, e.getInlineRange()])
-        ),
-      };
-    }
-    if (type === 'block') {
-      return {
-        textAttributes: getCombinedFormatFromInlineEditors(
-          inlineEditors.map(e => [e, { index: 0, length: e.yTextLength }])
-        ),
-      };
-    }
-    if (type === 'native') {
-      return {
-        textAttributes: getCombinedFormatFromInlineEditors(
-          inlineEditors.map(e => [e, e.getInlineRange()])
-        ),
-      };
-    }
-    return false;
-  });
+  return handleCurrentSelection(chain, inlineEditors => ({
+    textAttributes: getCombinedFormatFromInlineEditors(inlineEditors),
+  }));
 }
 
 export function isFormatSupported(chain: Chain<InitCommandCtx>) {
-  return handleCurrentSelection(chain, (_type, inlineEditors) => {
+  return handleCurrentSelection(chain, inlineEditors => {
     if (inlineEditors.length === 1) {
-      const inlineEditor = inlineEditors[0];
+      const [inlineEditor] = inlineEditors[0];
+      // Null when whole blocks are selected.
       const inlineRange = inlineEditor.getInlineRange();
 
       // support block selection

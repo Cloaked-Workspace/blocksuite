@@ -35,6 +35,11 @@ export class TableBlockComponent extends CaptionedBlockComponent<TableBlockModel
     return this._dataManager;
   }
 
+  /** How far the table is scrolled sideways is known only here. */
+  override get keepMounted() {
+    return !!this.querySelector(`.${tableContainer}`)?.scrollLeft;
+  }
+
   selectionController = new SelectionController(this);
 
   override connectedCallback() {

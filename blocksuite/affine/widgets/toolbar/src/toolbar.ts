@@ -28,7 +28,6 @@ import {
 } from '@blocksuite/global/gfx';
 import { nextTick } from '@blocksuite/global/utils';
 import {
-  type BlockComponent,
   BlockSelection,
   TextSelection,
   WidgetComponent,
@@ -145,7 +144,7 @@ export class AffineToolbarWidget extends WidgetComponent {
     this.referenceElement$.value = element ? () => element : null;
   }
 
-  setReferenceElementWithBlocks(blocks: BlockComponent[]) {
+  setReferenceElementWithBlocks(blocks: HTMLElement[]) {
     let cachedClientRects: DOMRect[] | null = null;
     const getClientRects = () => {
       if (!cachedClientRects) {
@@ -493,7 +492,7 @@ export class AffineToolbarWidget extends WidgetComponent {
 
           this.setReferenceElementWithBlocks(
             blockIds
-              .map(id => std.view.getBlock(id))
+              .map(id => std.view.getElement(id))
               .filter(block => block !== null)
           );
 
@@ -559,6 +558,26 @@ export class AffineToolbarWidget extends WidgetComponent {
       })
     );
 
+    // Once for all blocks that change together.
+    let refreshing = false;
+    const refreshBlocks = () => {
+      if (refreshing) return;
+      refreshing = true;
+      queueMicrotask(() => {
+        refreshing = false;
+        if (!this.isConnected || !flags.isBlock()) return;
+        const elements = std.selection
+          .filter$(BlockSelection)
+          .peek()
+          .map(s => std.view.getElement(s.blockId))
+          .filter(block => block !== null);
+        batch(() => {
+          this.setReferenceElementWithBlocks(elements);
+          flags.refresh(Flag.Block);
+        });
+      });
+    };
+
     // Handles blocks when adding
     // TODO(@fundon): improve these cases
     // Waits until the view is created when switching the view mode.
@@ -569,20 +588,12 @@ export class AffineToolbarWidget extends WidgetComponent {
         if (!hasAdded) return;
 
         if (flags.isBlock()) {
+          if (refreshing) return;
           const blockIds = std.selection
             .filter$(BlockSelection)
             .peek()
             .map(s => s.blockId);
-          if (blockIds.includes(record.id)) {
-            batch(() => {
-              this.setReferenceElementWithBlocks(
-                blockIds
-                  .map(id => std.view.getBlock(id))
-                  .filter(block => block !== null)
-              );
-              flags.refresh(Flag.Block);
-            });
-          }
+          if (blockIds.includes(record.id)) refreshBlocks();
           return;
         }
 
@@ -601,20 +612,12 @@ export class AffineToolbarWidget extends WidgetComponent {
         if (!hasUpdated) return;
 
         if (flags.isBlock()) {
+          if (refreshing) return;
           const blockIds = std.selection
             .filter$(BlockSelection)
             .peek()
             .map(s => s.blockId);
-          if (blockIds.includes(record.id)) {
-            batch(() => {
-              this.setReferenceElementWithBlocks(
-                blockIds
-                  .map(id => std.view.getBlock(id))
-                  .filter(block => block !== null)
-              );
-              flags.refresh(Flag.Block);
-            });
-          }
+          if (blockIds.includes(record.id)) refreshBlocks();
           return;
         }
 
@@ -736,6 +739,9 @@ export class AffineToolbarWidget extends WidgetComponent {
       })
     );
 
+    const renderAgain$ = signal(0);
+    let renderAgain = false;
+    let rendered = false;
     disposables.add(
       effect(() => {
         const value = flags.value$.value;
@@ -759,6 +765,21 @@ export class AffineToolbarWidget extends WidgetComponent {
         // 3. `Flag.Block`: blocks in note
         // 4. `Flag.Hovering`: inline links in note/database/table
         // 5. `Flag.Surface`: elements in edgeless
+        //
+        // It reads the selected blocks, so indenting or formatting a thousand of
+        // them runs this a thousand times in a row. The first and the last count.
+        void renderAgain$.value;
+        if (rendered) {
+          renderAgain = true;
+          return;
+        }
+        rendered = true;
+        queueMicrotask(() => {
+          rendered = false;
+          if (!renderAgain) return;
+          renderAgain = false;
+          renderAgain$.value++;
+        });
         renderToolbar(toolbar, context, flavour);
       })
     );

@@ -12,6 +12,7 @@ export {
   deleteSelectedModelsCommand,
   draftSelectedModelsCommand,
   duplicateSelectedModelsCommand,
+  getModelsInSelectionCommand,
   getSelectedModelsCommand,
   replaceSelectedTextWithBlocksCommand,
   retainFirstModelCommand,

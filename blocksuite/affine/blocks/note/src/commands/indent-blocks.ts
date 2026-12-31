@@ -20,12 +20,12 @@ export const indentBlocks: Command<{
   if (!blockIds || !blockIds.length) {
     const nativeRange = range.value;
     if (nativeRange) {
-      const topBlocks = range.getSelectedBlockComponentsByRange(nativeRange, {
-        match: el => el.model.role === 'content',
+      const topModels = range.getSelectedModelsByRange(nativeRange, {
+        match: model => model.role === 'content',
         mode: 'highest',
       });
-      if (topBlocks.length > 0) {
-        blockIds = topBlocks.map(block => block.blockId);
+      if (topModels.length > 0) {
+        blockIds = topModels.map(model => model.id);
       }
     } else {
       blockIds = std.selection.getGroup('note').map(sel => sel.blockId);

@@ -60,7 +60,7 @@ export const getSelectionRectsCommand: Command<
   } else if (blockSelections && blockSelections.length > 0) {
     const result = blockSelections
       .map(blockSelection => {
-        const block = std.view.getBlock(blockSelection.blockId);
+        const block = std.view.getElement(blockSelection.blockId);
         if (!block) return null;
 
         const rect = block.getBoundingClientRect();
