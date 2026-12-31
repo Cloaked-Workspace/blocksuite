@@ -13,7 +13,7 @@ been published from this repository.
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. Its Git tree SHA is
 `044535822a52dc3134ef70d994901828db35c1ac`. The fork patches in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md) are applied on top,
-producing the built tree `8b0253b9d19b0981292b2dd2fe8435360ff6fc32`.
+producing the built tree `2d2eb15a3669b6748c651c2680ebb77a2457b8ae`.
 
 Fork-owned metadata is deliberately outside that tree:
 
@@ -68,6 +68,15 @@ BLOCKSUITE_ARTIFACT_DIR=/absolute/path/outside/repository yarn verify:consumer:a
 `verify:consumer:app` goes further: it builds a real application that imports
 only published packages, then drives it in a browser to confirm the editor
 mounts, renders, and round-trips edits.
+
+## iPad baseline lab
+
+Run `yarn test:ipad` for a separate document/whiteboard test host reachable from
+an iPad on the local network, with Yjs document sharing and a Mac diagnostics
+monitor. Run `yarn verify:ipad` for the automated checks. See
+[the device testing guide](scripts/ipad-lab/README.md) for connection, Pencil,
+screen capture and HTTP/HTTPS limitations. This is test infrastructure; physical
+iPad and Pencil results must be recorded separately.
 
 ## Publication policy
 

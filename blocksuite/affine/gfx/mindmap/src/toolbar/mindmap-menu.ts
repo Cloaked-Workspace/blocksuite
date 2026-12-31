@@ -12,7 +12,7 @@ import {
   EdgelessToolbarToolMixin,
 } from '@blocksuite/affine-widget-edgeless-toolbar';
 import { ErrorCode } from '@blocksuite/global/exceptions';
-import type { Bound } from '@blocksuite/global/gfx';
+import { Bound } from '@blocksuite/global/gfx';
 import { SignalWatcher } from '@blocksuite/global/lit';
 import type { BlockStdScope } from '@blocksuite/std';
 import { modelContext, stdContext } from '@blocksuite/std';
@@ -113,7 +113,42 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
     .mindmap-item > button.next {
       transition: transform 0.3s ease-in-out;
     }
+    /* Touch screens: no hover tooltips and no pointer to follow a drag, so
+       name each item, frame the active style and insert on tap. */
+    .touch .text-item,
+    .touch .media-item,
+    .touch .mindmap-item {
+      height: 64px;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+      border: 2px solid transparent;
+      box-sizing: border-box;
+      cursor: pointer;
+    }
+    .touch .text-item > button,
+    .touch .media-item > button,
+    .touch .mindmap-item > button {
+      position: static;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .touch .mindmap-item[data-is-active='true'] {
+      border-color: var(--affine-brand-color);
+    }
+    .touch-label {
+      font-size: 11px;
+      line-height: 13px;
+      white-space: nowrap;
+      color: var(--affine-text-secondary-color);
+    }
   `;
+
+  private readonly _touch =
+    typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
 
   private readonly _style$ = computed(() => {
     const { style } =
@@ -139,26 +174,30 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
       <button
         style="opacity: ${isBeingDragged ? 0 : 1}"
         class="next"
-        @mousedown=${(e: MouseEvent) => {
-          this.draggableController.onMouseDown(e, {
-            preview: importMindMapIcon,
-            data: {
-              type: 'import',
-              icon: importMindMapIcon,
-            },
-            standardWidth: 350,
-          });
-        }}
-        @touchstart=${(e: TouchEvent) => {
-          this.draggableController.onTouchStart(e, {
-            preview: importMindMapIcon,
-            data: {
-              type: 'import',
-              icon: importMindMapIcon,
-            },
-            standardWidth: 350,
-          });
-        }}
+        @mousedown=${this._touch
+          ? nothing
+          : (e: MouseEvent) => {
+              this.draggableController.onMouseDown(e, {
+                preview: importMindMapIcon,
+                data: {
+                  type: 'import',
+                  icon: importMindMapIcon,
+                },
+                standardWidth: 350,
+              });
+            }}
+        @touchstart=${this._touch
+          ? nothing
+          : (e: TouchEvent) => {
+              this.draggableController.onTouchStart(e, {
+                preview: importMindMapIcon,
+                data: {
+                  type: 'import',
+                  icon: importMindMapIcon,
+                },
+                standardWidth: 350,
+              });
+            }}
         @click=${() => {
           this.draggableController.cancel();
           const viewportBound = this.gfx.viewport.viewportBounds;
@@ -169,7 +208,9 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
           this._onImportMindMap(viewportBound);
         }}
       >
-        ${importMindMapIcon}
+        ${importMindMapIcon}${this._touch
+          ? html`<span class="touch-label">Import</span>`
+          : nothing}
       </button>
       <affine-tooltip tip-position="top" .offset=${12}>
         <affine-tooltip-content-with-shortcut
@@ -190,6 +231,11 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
 
     this.onImportMindMap?.(bound)
       .then(() => {
+        // The tool button closes this menu only while it is active, which the
+        // drag path arranges by switching to the empty tool. A tap never does,
+        // so close the menu directly instead of leaving it over the canvas.
+        this.toolbar?.activePopper?.dispose();
+        if (this.toolbar) this.toolbar.activePopper = null;
         this.std.getOptional(TelemetryProvider)?.track('CanvasElementAdded', {
           page: 'whiteboard editor',
           type: 'imported mind map',
@@ -213,6 +259,48 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
       });
   }
 
+  private _place(
+    data: ToolbarMindmapItem | TextItem | ImportItem | MediaItem,
+    bound: Bound
+  ) {
+    if ('render' in data) {
+      data
+        .render(bound, this.edgeless)
+        .then(id => {
+          if (!id) return;
+          if (data.type === 'mindmap') {
+            this.onActiveStyleChange?.(data.style);
+            this.setEdgelessTool(DefaultTool);
+            this.gfx.selection.set({
+              elements: [id],
+              editing: false,
+            });
+          } else if (data.type === 'text' || data.type === 'media') {
+            this.setEdgelessTool(DefaultTool);
+          }
+        })
+        .catch(console.error);
+    } else if (data.type === 'import') {
+      this._onImportMindMap?.(bound);
+    }
+  }
+
+  /**
+   * Touch screens: place the item in the middle of the view. At overview zoom
+   * first return to 100% around the same centre, or the new item is too small
+   * to work with.
+   */
+  private _insertOnTap(data: ToolbarMindmapItem | TextItem | MediaItem) {
+    const { viewport } = this.gfx;
+    if (viewport.zoom < 0.5) viewport.setZoom(1, undefined, false);
+    const { x, y, w, h } = viewport.viewportBounds;
+    const [width, height] = data.type === 'mindmap' ? [350, 200] : [100, 40];
+    this._place(
+      data,
+      new Bound(x + (w - width) / 2, y + (h - height) / 2, width, height)
+    );
+  }
+
   initDragController() {
     if (this.draggableController || !this.edgeless) return;
     this.draggableController = new EdgelessDraggableElementController(this, {
@@ -226,31 +314,7 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
         // a workaround to active mindmap, so that menu cannot be closed by `Escape`
         this.setEdgelessTool(EmptyTool);
       },
-      onDrop: (element, bound) => {
-        if ('render' in element.data) {
-          element.data
-            .render(bound, this.edgeless)
-            .then(id => {
-              if (!id) return;
-              if (element.data.type === 'mindmap') {
-                this.onActiveStyleChange?.(element.data.style);
-                this.setEdgelessTool(DefaultTool);
-                this.gfx.selection.set({
-                  elements: [id],
-                  editing: false,
-                });
-              } else if (
-                element.data.type === 'text' ||
-                element.data.type === 'media'
-              ) {
-                this.setEdgelessTool(DefaultTool);
-              }
-            })
-            .catch(console.error);
-        } else if (element.data.type === 'import') {
-          this._onImportMindMap?.(bound);
-        }
-      },
+      onDrop: (element, bound) => this._place(element.data, bound),
     });
 
     this.edgeless.bindHotKey(
@@ -275,8 +339,11 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
     const isDraggingMedia = draggingElement?.data?.type === 'media';
     const isDraggingText = draggingElement?.data?.type === 'text';
     const showNextText = dragOut && !cancelled;
-    return html`<edgeless-slide-menu .height=${'64px'}>
-      <div class="text-and-mindmap">
+    const touch = this._touch;
+    const label = (text: string) =>
+      touch ? html`<span class="touch-label">${text}</span>` : nothing;
+    return html`<edgeless-slide-menu .height=${touch ? '80px' : '64px'}>
+      <div class="text-and-mindmap ${touch ? 'touch' : ''}">
         <div class="media-item">
           ${
             isDraggingMedia
@@ -290,18 +357,23 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
           }
           <button
             style="opacity: ${isDraggingMedia ? 0 : 1}"
-            @mousedown=${(e: MouseEvent) =>
-              this.draggableController.onMouseDown(e, {
-                preview: mediaItem.icon,
-                data: mediaItem,
-              })}
-            @touchstart=${(e: TouchEvent) =>
-              this.draggableController.onTouchStart(e, {
-                preview: mediaItem.icon,
-                data: mediaItem,
-              })}
+            @mousedown=${touch
+              ? nothing
+              : (e: MouseEvent) =>
+                  this.draggableController.onMouseDown(e, {
+                    preview: mediaItem.icon,
+                    data: mediaItem,
+                  })}
+            @touchstart=${touch
+              ? nothing
+              : (e: TouchEvent) =>
+                  this.draggableController.onTouchStart(e, {
+                    preview: mediaItem.icon,
+                    data: mediaItem,
+                  })}
+            @click=${touch ? () => this._insertOnTap(mediaItem) : nothing}
           >
-            ${mediaItem.icon}
+            ${mediaItem.icon}${label('Media')}
           </button>
           <affine-tooltip tip-position="top" .offset=${12}>
             <affine-tooltip-content-with-shortcut
@@ -323,18 +395,23 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
           }
           <button
             style="opacity: ${isDraggingText ? 0 : 1}"
-            @mousedown=${(e: MouseEvent) =>
-              this.draggableController.onMouseDown(e, {
-                preview: textItem.icon,
-                data: textItem,
-              })}
-            @touchstart=${(e: TouchEvent) =>
-              this.draggableController.onTouchStart(e, {
-                preview: textItem.icon,
-                data: textItem,
-              })}
+            @mousedown=${touch
+              ? nothing
+              : (e: MouseEvent) =>
+                  this.draggableController.onMouseDown(e, {
+                    preview: textItem.icon,
+                    data: textItem,
+                  })}
+            @touchstart=${touch
+              ? nothing
+              : (e: TouchEvent) =>
+                  this.draggableController.onTouchStart(e, {
+                    preview: textItem.icon,
+                    data: textItem,
+                  })}
+            @click=${touch ? () => this._insertOnTap(textItem) : nothing}
           >
-            ${textItem.icon}
+            ${textItem.icon}${label('Text')}
           </button>
           <affine-tooltip tip-position="top" .offset=${12}>
             <affine-tooltip-content-with-shortcut
@@ -366,23 +443,29 @@ export class EdgelessMindmapMenu extends EdgelessToolbarToolMixin(
               }
               <button
                 style="opacity: ${isBeingDragged ? 0 : 1}"
-                @mousedown=${(e: MouseEvent) => {
-                  this.draggableController.onMouseDown(e, {
-                    preview: mindMap.icon,
-                    data: mindMap,
-                    standardWidth: 350,
-                  });
-                }}
-                @touchstart=${(e: TouchEvent) => {
-                  this.draggableController.onTouchStart(e, {
-                    preview: mindMap.icon,
-                    data: mindMap,
-                    standardWidth: 350,
-                  });
-                }}
-                @click=${() => this.onActiveStyleChange?.(mindMap.style)}
+                @mousedown=${touch
+                  ? nothing
+                  : (e: MouseEvent) => {
+                      this.draggableController.onMouseDown(e, {
+                        preview: mindMap.icon,
+                        data: mindMap,
+                        standardWidth: 350,
+                      });
+                    }}
+                @touchstart=${touch
+                  ? nothing
+                  : (e: TouchEvent) => {
+                      this.draggableController.onTouchStart(e, {
+                        preview: mindMap.icon,
+                        data: mindMap,
+                        standardWidth: 350,
+                      });
+                    }}
+                @click=${touch
+                  ? () => this._insertOnTap(mindMap)
+                  : () => this.onActiveStyleChange?.(mindMap.style)}
               >
-                ${mindMap.icon}
+                ${mindMap.icon}${label('Mind map')}
               </button>
               <affine-tooltip tip-position="top" .offset=${12}>
                 <affine-tooltip-content-with-shortcut
