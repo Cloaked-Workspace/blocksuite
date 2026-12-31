@@ -27,6 +27,7 @@ patches, and builds it as standalone packages.
 | `0.27.0-cw.3` | Embed cards open only `http(s)` links |
 | `0.27.0-cw.4`, `cw.5` | Faster editing in long documents |
 | `0.27.0-cw.6` | Shows that an image is being uploaded |
+| `main`, still numbered `cw.6` | The whiteboard and its mind map and template menus work with touch and Apple Pencil on iPad |
 
 Every patch is described, with its reason, in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md).
@@ -46,6 +47,9 @@ BLOCKSUITE_ARTIFACT_DIR=/absolute/path/outside/repository yarn build:packages
 The packages need a bundler, and they include neither CSS nor a finished editor
 shell. [`scripts/consumer-app/`](scripts/consumer-app) is a small working
 example. [BUILDING.md](BUILDING.md) covers requirements, tests and verification.
+
+To try the editor on an iPad on your local network, run `yarn test:ipad` and
+follow the [iPad test guide](scripts/ipad-lab/README.md).
 
 ## Branches
 

@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. Seventy-seven files carry fork patches,
+The imported tree is no longer what gets built. Eighty-nine files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`8b0253b9d19b0981292b2dd2fe8435360ff6fc32`. Three bound the polynomial regular
+`2d2eb15a3669b6748c651c2680ebb77a2457b8ae`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -60,11 +60,14 @@ move could have changed (one, `framework/std/package.json`, also carries the
 drag-and-drop pin); six make four embed cards open only http(s) links (one,
 `affine/shared/src/utils/url.ts`, also carries a regular-expression bound);
 six keep editing responsive in long documents; fourteen show that an image is
-being uploaded; one clears browser storage between the integration tests.
-The first four were carried onto `v0.27.4` without conflict.
+being uploaded; one clears browser storage between the integration tests; twelve
+make the whiteboard and its toolbar menus usable with touch and Apple Pencil on
+iPad Safari, two of them new unit tests. The first four were carried onto
+`v0.27.4` without conflict, and the iPad patches were merged onto it without
+conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those thirteen commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those sixteen commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -137,7 +140,37 @@ Linux, Node 22.24.0 (2026-12-29); the same environment reproduced the
 `e4043153…` digest of `0.27.0-cw.3` first. A build on macOS or on the exact
 `.nvmrc` version has not been made.
 
-The caret patch moved it to
+On #8, before the embed-link fix reached it, the iPad patches moved the
+`0.27.0-cw.2` digest twice. Merging the touch and render patches gave
+`1e03366809da39a5b8e1757e0ae10625279402171e0e853c5d3ee2bdba4f39df` (SBOM SHA-256
+`02a3903e8fb1c2e71119c02feccf0ec1f8627b5ef3dc21dd4f658b73481b19b0`), built from
+clean in a fresh worktree on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin, and Linux CI on #8 printed the same value. The touch fix for the mind map
+and template menus then gave
+`6faa1eab96c9c3d06937423eaac671b808d3100db6a4a3e2357a13b313cb7392` (SBOM SHA-256
+`2a3d844f3d80b319dc99518d837a5a79bc3cc5e714221286fff3aa141e9eee21`), changing
+exactly the three tarballs it touches: `blocksuite-affine-gfx-mindmap`,
+`blocksuite-affine-gfx-template` and
+`blocksuite-affine-widget-edgeless-toolbar`. Neither value is current: both
+predate `0.27.0-cw.3`.
+
+With the iPad patches merged onto the embed-link fix, #8 then gave
+`32ae4c64bdedc90bed54a1124f1a21129140376e4a032eb1473e200c2c097e9f`, with SBOM
+SHA-256 `67ed841d3b07a415bac668fcf0f9a2f00bb69b8e138f9b99cb4235a71da825e7`, for
+`0.27.0-cw.3` with the iPad patches merged onto the embed-link fix (#8). That
+build was incremental, on macOS with Node 22.23.1 and npm 10.9.8, inside the
+pin, and Linux CI on #8 printed the same value. One transformation count moved
+again: compiled JavaScript specifiers, 3,718 to 3,720, because the mind map menu
+and the template panel now import `Bound` as a value rather than only as a type.
+
+Merged onto the long-document patch, #8 gave
+`93ec5932d674ee2f23f7d2ae61c1d167123d7eaf3d94faa553236bea737c7517`, with SBOM
+SHA-256 `4783c105e9383c9d898a46288dec6eed6619d6a0df76d5754e2615ee47cf046d`, for
+`0.27.0-cw.4`. That build was incremental, on macOS with Node 22.23.1 and npm
+10.9.8, inside the pin, and Linux CI on #8 printed the same value. Compiled
+JavaScript specifiers stayed at 3,720, the count the iPad patches set.
+
+Without the iPad patches, the caret patch gave
 `5249de05eb88b257e93b47b0e128157d8f13b0e3325779122195a5685b00b7ab`, with SBOM
 SHA-256 `a0de585af5382f56d0ad66b502a63f4f36198c5d06a9fff069431f3c863b929c`, for
 `0.27.0-cw.5`: the caret patch plus the version. It comes from a forced rebuild
@@ -146,7 +179,13 @@ incremental build gave another digest, because TypeScript ordered the members of
 one inferred union in `std-scope.d.ts` differently. Compare digests from forced
 rebuilds only.
 
-The current digest is
+With the iPad patches merged onto the caret patch, #8 gave
+`12aef5135fe24d87584f6676dfa01a143235d3a09540679011ea47756fdee3dc`, with SBOM
+SHA-256 `349da9c24f72b3ef116646981a214d900251685b8e1f1039a29782b82b708fe1`, for
+`0.27.0-cw.5`. It came from a forced rebuild on macOS with Node 22.23.1 and npm
+10.9.8, inside the pin, and Linux CI on #8 printed the same value.
+
+Without the iPad patches, the image-upload patch gave
 `51fc3e21c3606657714d8098cb97328dd7a309478741b437aea247d82bb57e4b`, with SBOM
 SHA-256 `1c588f75e33959cfa755c7114be7e957f8b4a39c1be82135ddc87df71d1a34ed`, for
 `0.27.0-cw.6`: the image-upload patch plus the version. It comes from a build
@@ -158,6 +197,20 @@ gave the same `51fc3e21…` (2026-12-30). The SBOM SHA-256 is now
 `64bd48ba2b2ef49caf70fe87128059c9ea9264c47e24963b69bcbc6225aa4e94`, because the
 SBOM records the source tree and the Node and npm versions. With the previous
 tree, Node 22.24.0 and npm 10.9.9 put back, it hashes to `1c588f75…` again.
+
+With the iPad patches merged onto the image-upload patch, #8 gave
+`5c46a14055686312293e04ff06bbd2eae4c76401fdf9ea54f69c857dc73e12f2`, with SBOM
+SHA-256 `e7785727ff9a79af915f863b3f90160f5ae4d433c21b1853aa4b18358e2e230d`, for
+`0.27.0-cw.6`. It came from a forced rebuild with every `dist` and
+`tsconfig.tsbuildinfo` removed first, on macOS with Node 22.23.1 and npm 10.9.8,
+inside the pin (2026-12-30), and Linux CI on #8 printed the same value. Compiled
+JavaScript specifiers stayed at 3,720.
+
+The current digest is still `5c46a140…`: merging the integration-test storage
+patch into #8 did not move it, as a forced rebuild in the same environment
+showed. The SBOM SHA-256 is now
+`90db77b9f10161ec8bec0a7b3a05426979d64762e891468ca2b6f367a3be22e1`, because the
+SBOM records the source tree.
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
