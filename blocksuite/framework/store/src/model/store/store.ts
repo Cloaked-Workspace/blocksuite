@@ -120,9 +120,7 @@ type StoreBlockUpdatedPayload = {
 };
 
 type StoreBlockUpdatedPayloads =
-  | StoreBlockAddedPayload
-  | StoreBlockDeletedPayload
-  | StoreBlockUpdatedPayload;
+  StoreBlockAddedPayload | StoreBlockDeletedPayload | StoreBlockUpdatedPayload;
 
 /**
  * Slots for receiving events from the store.
@@ -213,7 +211,16 @@ export class Store {
 
   private readonly _doc: Doc;
 
-  private readonly _blocks = signal<Record<string, Block>>({});
+  // Changed in place, with a version that says when: a copy for each block made
+  // opening a document quadratic in its size.
+  private readonly _blocks: Record<string, Block> = {};
+
+  private readonly _blocksVersion = signal(0);
+
+  private readonly _blocks$ = computed<Record<string, Block>>(() => {
+    void this._blocksVersion.value;
+    return { ...this._blocks };
+  });
 
   private readonly _crud: DocCRUD;
 
@@ -284,7 +291,7 @@ export class Store {
    * @internal
    */
   get blocks() {
-    return this._blocks;
+    return this._blocks$;
   }
 
   /**
@@ -293,7 +300,7 @@ export class Store {
    * @category Block CRUD
    */
   get blockSize() {
-    return Object.values(this._blocks.peek()).length;
+    return Object.values(this._blocks).length;
   }
 
   /**
@@ -599,7 +606,7 @@ export class Store {
     this._yBlocks.forEach((_, id) => {
       this._handleYBlockAdd(id, false);
 
-      if (id in this._blocks.peek()) {
+      if (id in this._blocks) {
         return;
       }
       this._onBlockAdded(id, false, true);
@@ -648,7 +655,7 @@ export class Store {
 
   private _onBlockAdded(id: string, isLocal: boolean, init: boolean) {
     try {
-      if (id in this._blocks.peek()) {
+      if (id in this._blocks) {
         return;
       }
       const yBlock = this._yBlocks.get(id);
@@ -676,10 +683,8 @@ export class Store {
       const block = new Block(this._schema, yBlock, this, options);
       this._runQuery(block);
 
-      this._blocks.value = {
-        ...this._blocks.value,
-        [id]: block,
-      };
+      this._blocks[id] = block;
+      this._blocksVersion.value++;
       block.model.created.next();
 
       if (block.model.role === 'root') {
@@ -718,8 +723,8 @@ export class Store {
         isLocal,
       });
 
-      const { [id]: _, ...blocks } = this._blocks.peek();
-      this._blocks.value = blocks;
+      delete this._blocks[id];
+      this._blocksVersion.value++;
 
       block.model.deleted.next();
       block.model.dispose();
@@ -858,8 +863,7 @@ export class Store {
   updateBlock<T extends BlockModel = BlockModel>(
     modelOrId: T | string,
     callBackOrProps:
-      | (() => void)
-      | Partial<(PropsOfModel<T> & BlockSysProps) | BlockProps>
+      (() => void) | Partial<(PropsOfModel<T> & BlockSysProps) | BlockProps>
   ) {
     if (this.readonly) {
       console.error('cannot modify data in readonly mode');
@@ -977,7 +981,7 @@ export class Store {
    * @category Block CRUD
    */
   getBlock(id: string): Block | undefined {
-    return this._blocks.peek()[id];
+    return this._blocks[id];
   }
 
   /**
@@ -988,7 +992,8 @@ export class Store {
    * @category Block CRUD
    */
   getBlock$(id: string): Block | undefined {
-    return this._blocks.value[id];
+    void this._blocksVersion.value;
+    return this._blocks[id];
   }
 
   /**
@@ -1015,7 +1020,7 @@ export class Store {
     const flavours =
       typeof blockFlavour === 'string' ? [blockFlavour] : blockFlavour;
 
-    return Object.values(this._blocks.peek()).filter(({ flavour }) =>
+    return Object.values(this._blocks).filter(({ flavour }) =>
       flavours.includes(flavour)
     );
   }
@@ -1027,7 +1032,7 @@ export class Store {
    * @category Block CRUD
    */
   getAllModels() {
-    return Object.values(this._blocks.peek()).map(block => block.model);
+    return Object.values(this._blocks).map(block => block.model);
   }
 
   /**
@@ -1053,7 +1058,7 @@ export class Store {
     const parentId = this._crud.getParent(targetId);
     if (!parentId) return null;
 
-    const parent = this._blocks.peek()[parentId];
+    const parent = this._blocks[parentId];
     if (!parent) return null;
 
     return parent.model;
@@ -1125,7 +1130,7 @@ export class Store {
    * @category Block CRUD
    */
   hasBlock(id: string) {
-    return id in this._blocks.peek();
+    return id in this._blocks;
   }
 
   /**
