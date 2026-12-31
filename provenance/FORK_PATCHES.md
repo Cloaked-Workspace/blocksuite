@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`2d2eb15a3669b6748c651c2680ebb77a2457b8ae`.
+`dfe78b0dcf89e768c0b00073c12cc941ebbe2523`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the sixteen commits listed here.
+verify `04453582…` against upstream, then review the twenty commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -319,6 +319,61 @@ The lab's own replacement menus hid mind map import; restoring the native menus
 and making them work by touch brought it back. BlockSuite ships no templates,
 so the panel stays empty until CW registers its own.
 
+## `01325d8701a0a68a8b537ea06843ea081ac4712f` — keep the store fast with thousands of blocks
+
+Adding a block copied the map of all blocks, and looking up a parent walked the
+document from the root. Loading or pasting a long document did both for every
+block.
+
+| File | Change |
+|---|---|
+| `framework/store/src/model/store/store.ts` | the block map is changed in place, with a version signal beside it; `blocks` is computed from the two |
+| `framework/store/src/model/store/crud.ts` | `getParent` remembers the parent of a block and checks that it still holds the block before using it |
+| `framework/store/src/__tests__/doc.unit.spec.ts` | the parent after a move, a removal and an undo; what a subscriber to `blocks` sees |
+
+AFFiNE `v0.27.4` has the same code.
+
+## `1d5466df780ccb3aa5805023bb0d801fe12da667` — update the toolbar once for a change to many blocks
+
+| File | Change |
+|---|---|
+| `affine/widgets/toolbar/src/toolbar.ts` | the render effect and `refreshBlocks` run once per microtask |
+
+A command that changes every selected block made the toolbar recompute itself
+and the rects of the selection for each of them. Changing the heading level or
+the indentation of a few hundred blocks hung the page. AFFiNE `v0.27.4` has the
+same code.
+
+## `2f4614767c1a7621c6fde4cd4b5dcd5fe46d93ef` — print the whole width of a table
+
+| File | Change |
+|---|---|
+| `affine/blocks/table/src/table-block-css.ts` | in print, no sideways scrolling, and the columns share the width there is |
+
+## `71c6d3effd6c34437d13d7c5fbb43afe45b2ef65` — draw blocks far from the screen as plain markup
+
+Every block was a live editor with its own components, whatever its distance
+from the screen. `LightBlocksExtension({ parents, threshold })` mounts, in a
+block of one of the `parents` flavours with more than `threshold` children, only
+the children near the screen, the selection and the pointer. The others are
+drawn as plain elements with the same markup and height (`data-light-block-id`
+instead of `data-block-id`). They stay in the page, so find in page, print and
+scroll positions work. Without the extension nothing is drawn as plain markup,
+but the rewritten commands below are used all the same.
+
+| File | Change |
+|---|---|
+| `framework/std/src/view/light-blocks.ts`, `view/element/{lit-host,block-component,consts}.ts`, `view/index.ts`, `scope/std-scope.ts` | new: the extension, which blocks are mounted, and the redraw of a plain block when its model changes. A flavour without a renderer, or a renderer that returns null, gives a component as before |
+| `framework/std/src/view/view-store.ts` | `getElement(id)`: the element of a block whether it is mounted or not. `getBlock(id)` still returns a component, and mounts one if there is none; `peekBlock(id)` does not |
+| `affine/blocks/{paragraph,list,table}/src/light-*.ts`, `affine/inlines/preset/src/light-text.ts` | the plain markup. A link goes through `normalizeUrl` as in `affine-link`; text is set as text, never as HTML |
+| `framework/std/src/inline/range/*.ts`, `inline/{inline-editor,services/render}.ts` | a text selection whose blocks are not all mounted; the selection is put back when its blocks have been rendered again |
+| `affine/shared/src/commands/**`, `affine/inlines/preset/src/command/*.ts`, `affine/blocks/note/src/{commands/*,note-keymap}.ts`, `affine/blocks/root/src/configs/toolbar.ts` | copy, delete, format, heading level, indentation and alignment act on the models of the selection |
+| `affine/widgets/{drag-handle,page-dragging-area,remote-selection}`, `affine/inlines/comment`, `affine/shared/src/services/comment-service`, `affine/components/src/peek`, `affine/rich-text` | use `getElement` or the models where a component was assumed |
+| `integration-test/src/__tests__/main/light-blocks.spec.ts` | new |
+
+Images, code blocks, formulas and every other flavour are still mounted
+wherever they are. AFFiNE `v0.27.4` has nothing like it.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -334,8 +389,9 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 ## Upstream status
 
 The first five patches, the embed-link patch, the two long-document patches, the
-image-upload patch, the integration-test patch and the three iPad patches are
-candidates to propose upstream, which would remove the need to carry them.
-Nothing has been submitted. AFFiNE's `SECURITY.md` declines AI-generated
+image-upload patch, the integration-test patch, the three iPad patches
+and the four patches for documents of hundreds of pages are candidates to
+propose upstream, which would remove the need to carry them. Nothing has been
+submitted. AFFiNE's `SECURITY.md` declines AI-generated
 security reports, so any submission must be authored and verified by a
 maintainer of this fork.

@@ -27,7 +27,7 @@ patches, and builds it as standalone packages.
 | `0.27.0-cw.3` | Embed cards open only `http(s)` links |
 | `0.27.0-cw.4`, `cw.5` | Faster editing in long documents |
 | `0.27.0-cw.6` | Shows that an image is being uploaded |
-| `main`, still numbered `cw.6` | The whiteboard and its mind map and template menus work with touch and Apple Pencil on iPad |
+| `0.27.0-cw.7` | The whiteboard and its mind map and template menus work with touch and Apple Pencil on iPad; documents of hundreds of pages open fast and take less memory |
 
 Every patch is described, with its reason, in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md).
