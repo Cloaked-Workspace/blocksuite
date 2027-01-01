@@ -1,3 +1,12 @@
+import { ConfigExtensionFactory } from '@blocksuite/std';
+
+import { AFFINE_DRAG_HANDLE_WIDGET } from './consts.js';
+
+export const DragHandleOptionsExtension = ConfigExtensionFactory<{
+  /** What the button beside a block is called, in place of the English text. */
+  addBlockLabel?: string;
+}>(AFFINE_DRAG_HANDLE_WIDGET);
+
 export const ADD_BLOCK_WIDGET_WIDTH = 16;
 export const DRAG_HANDLE_CONTAINER_HEIGHT = 24;
 export const DRAG_HANDLE_CONTAINER_WIDTH = 16;

@@ -1,24 +1,29 @@
 import './components/add-block-widget.js';
 
 import { EdgelessCRUDIdentifier } from '@blocksuite/affine-block-surface';
-import type { RootBlockModel } from '@blocksuite/affine-model';
+import {
+  ParagraphBlockModel,
+  type RootBlockModel,
+} from '@blocksuite/affine-model';
 import { focusTextModel } from '@blocksuite/affine-rich-text';
 import { DocModeProvider } from '@blocksuite/affine-shared/services';
 import {
   isInsideEdgelessEditor,
   isInsidePageEditor,
+  matchModels,
 } from '@blocksuite/affine-shared/utils';
 import { DisposableGroup } from '@blocksuite/global/disposable';
 import type { IVec, Point, Rect } from '@blocksuite/global/gfx';
 import { type BlockComponent, WidgetComponent } from '@blocksuite/std';
 import type { GfxModel } from '@blocksuite/std/gfx';
+import type { BlockModel } from '@blocksuite/store';
 import { computed, type ReadonlySignal, signal } from '@preact/signals-core';
 import { html, nothing } from 'lit';
 import { query, state } from 'lit/decorators.js';
 import { classMap } from 'lit/directives/class-map.js';
 import { styleMap } from 'lit/directives/style-map.js';
 
-//focustextmodel rich text should be added in package.json file and import from there
+import { DragHandleOptionsExtension } from './config.js';
 import type { AFFINE_DRAG_HANDLE_WIDGET } from './consts.js';
 import { RectHelper } from './helpers/rect-helper.js';
 import { SelectionHelper } from './helpers/selection-helper.js';
@@ -30,6 +35,9 @@ import { HandleEventWatcher } from './watchers/handle-event-watcher.js';
 import { KeyboardEventWatcher } from './watchers/keyboard-event-watcher.js';
 import { PageWatcher } from './watchers/page-watcher.js';
 import { PointerEventWatcher } from './watchers/pointer-event-watcher.js';
+
+/** What is used of the slash menu's widget, which is another package. */
+type SlashMenuOpener = { openMenu: (model: BlockModel) => Promise<void> };
 
 export class AffineDragHandleWidget extends WidgetComponent<RootBlockModel> {
   static override styles = styles;
@@ -56,8 +64,8 @@ export class AffineDragHandleWidget extends WidgetComponent<RootBlockModel> {
   };
 
   /**
-   * Insert a new empty paragraph block below the currently hovered block
-   * and move the cursor into it.
+   * Opens the slash menu in a new empty paragraph below the hovered block, or in
+   * the hovered block when that is an empty paragraph.
    */
   private readonly _handleAddBlock = () => {
     const anchorBlockId = this.anchorBlockId.peek();
@@ -73,20 +81,27 @@ export class AffineDragHandleWidget extends WidgetComponent<RootBlockModel> {
     const index = parent.children.indexOf(block.model);
     if (index < 0) return;
     store.captureSync();
-    const newBlockId = store.addBlock(
-      'affine:paragraph',
-      {},
-      parent,
-      index + 1
-    );
+    const model =
+      matchModels(block.model, [ParagraphBlockModel]) &&
+      block.model.text?.length === 0
+        ? block.model
+        : store.getModelById(
+            store.addBlock('affine:paragraph', {}, parent, index + 1)
+          );
 
-    if (!newBlockId) return;
+    if (!model) return;
 
-    this.host.updateComplete
-      .then(() => {
-        focusTextModel(this.std, newBlockId);
-      })
-      .catch(console.error);
+    const slashMenu = this.std.view.getWidget(
+      'affine-slash-menu-widget',
+      this.model.id
+    ) as (WidgetComponent & Partial<SlashMenuOpener>) | null;
+    if (slashMenu?.openMenu) {
+      slashMenu.openMenu(model).catch(console.error);
+    } else {
+      this.host.updateComplete
+        .then(() => focusTextModel(this.std, model.id))
+        .catch(console.error);
+    }
 
     this.hide();
   };
@@ -262,6 +277,10 @@ export class AffineDragHandleWidget extends WidgetComponent<RootBlockModel> {
         <div class="affine-add-block-widget-container">
           <affine-add-block-widget
             .visible=${this.showAddBlockWidget && this.mode === 'page'}
+            .label=${
+              this.std.getOptional(DragHandleOptionsExtension.identifier)
+                ?.addBlockLabel ?? 'Add block below'
+            }
             @add-block=${this._handleAddBlock}
           ></affine-add-block-widget>
         </div>

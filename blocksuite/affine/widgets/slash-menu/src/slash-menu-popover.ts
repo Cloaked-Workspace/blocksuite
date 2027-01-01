@@ -82,11 +82,10 @@ export class SlashMenu extends WithDisposable(LitElement) {
     // Need to remove the search string
     // We must to do clean the slash string before we do the action
     // Otherwise, the action may change the model and cause the slash string to be changed
-    cleanSpecifiedTail(
-      this.context.std,
-      this.context.model,
-      AFFINE_SLASH_MENU_TRIGGER_KEY + (this._query || '')
-    );
+    const written = this.trigger + (this._query || '');
+    if (written) {
+      cleanSpecifiedTail(this.context.std, this.context.model, written);
+    }
     this.inlineEditor
       .waitForUpdate()
       .then(() => {
@@ -252,7 +251,11 @@ export class SlashMenu extends WithDisposable(LitElement) {
           }
         }
 
-        if (key === 'Escape') {
+        if (
+          key === 'Escape' ||
+          // There is no "/" to take away, so the line itself would go.
+          (key === 'Backspace' && !this.trigger && !this._query)
+        ) {
           this.abortController.abort();
           event.preventDefault();
           event.stopPropagation();
@@ -368,6 +371,10 @@ export class SlashMenu extends WithDisposable(LitElement) {
 
   @property({ attribute: false })
   accessor context!: SlashMenuContext;
+
+  /** The text before the search that opened the menu, if any. */
+  @property({ attribute: false })
+  accessor trigger = AFFINE_SLASH_MENU_TRIGGER_KEY;
 }
 
 export class InnerSlashMenu extends WithDisposable(LitElement) {
@@ -385,7 +392,7 @@ export class InnerSlashMenu extends WithDisposable(LitElement) {
     if (item === this._currentSubMenu) return;
 
     const itemElement = this.shadowRoot?.querySelector(
-      `.${slashItemClassName(item)}`
+      `.${CSS.escape(slashItemClassName(item))}`
     );
     if (!itemElement) return;
 
@@ -519,7 +526,9 @@ export class InnerSlashMenu extends WithDisposable(LitElement) {
       return;
     }
 
-    const ele = shadowRoot.querySelector(`icon-button[text="${item.name}"]`);
+    const ele = shadowRoot.querySelector(
+      `icon-button[text="${CSS.escape(item.name)}"]`
+    );
     if (!ele) {
       return;
     }
