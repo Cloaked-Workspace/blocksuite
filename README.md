@@ -20,17 +20,14 @@ patches, and builds it as standalone packages.
 
 ## What differs from AFFiNE's version
 
-| Version | Change |
-|---|---|
-| `0.27.0-cw.1` | First version: bounded regular expressions, React no longer required, a single drag-and-drop core, and AFFiNE's later priority-queue fix |
-| `0.27.0-cw.2` | Moves from zod 3 to zod 4 |
-| `0.27.0-cw.3` | Embed cards open only `http(s)` links |
-| `0.27.0-cw.4`, `cw.5` | Faster editing in long documents |
-| `0.27.0-cw.6` | Shows that an image is being uploaded |
-| `0.27.0-cw.7` | The whiteboard and its mind map and template menus work with touch and Apple Pencil on iPad; documents of hundreds of pages open fast and take less memory |
-| `0.27.0-cw.8` | Images are fetched near the screen and released far from it, with their height kept, when the blob source has a `url` |
+- Documents of hundreds of pages open fast and stay fast to edit.
+- The whiteboard works with touch and Apple Pencil on iPad.
+- Image uploads are shown while they are in progress.
+- Embed cards open only `http(s)` links.
+- React is not required, and the packages use zod 4.
 
-Every patch is described, with its reason, in
+[CHANGELOG.md](CHANGELOG.md) lists the changes per version. Every patch is
+described, with its reason, in
 [`provenance/FORK_PATCHES.md`](provenance/FORK_PATCHES.md).
 
 ## Using it
