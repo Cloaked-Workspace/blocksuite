@@ -47,6 +47,9 @@ export class AffineAddBlockWidget extends LitElement {
   @property({ type: Boolean })
   accessor visible = false;
 
+  @property({ attribute: false })
+  accessor label = '';
+
   private readonly _handleClick = (e: MouseEvent) => {
     e.stopPropagation();
     e.preventDefault();
@@ -61,8 +64,8 @@ export class AffineAddBlockWidget extends LitElement {
     return html`
       <button
         class="affine-add-block-widget"
-        title="Click to add a block below"
-        aria-label="Add block below"
+        title=${this.label}
+        aria-label=${this.label}
         @click=${this._handleClick}
       >
         ${PlusIcon({ width: '12', height: '12' })}

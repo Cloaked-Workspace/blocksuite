@@ -199,8 +199,9 @@ export class PointerEventWatcher {
         !this.widget.isBlockDragHandleVisible) &&
       !this.widget.isDragHandleHovered
     ) {
-      this.showDragHandleOnHoverBlock();
+      // First: the button is placed together with the handle.
       this.widget.showAddBlockWidget = true;
+      this.showDragHandleOnHoverBlock();
       this._lastHoveredBlockId = this.widget.anchorBlockId.peek();
     }
   };
@@ -243,6 +244,13 @@ export class PointerEventWatcher {
       if (this.widget.isGfxDragHandleVisible) return;
 
       const state = ctx.get('pointerState');
+
+      // A finger does not hover: it moves when it scrolls the page, and the
+      // handle would come and go beside the text.
+      if (this.widget.mode === 'page' && state.raw.pointerType === 'touch') {
+        if (this.widget.activeDragHandle) this.widget.hide();
+        return;
+      }
 
       const { target } = state.raw;
       const element = captureEventTarget(target);

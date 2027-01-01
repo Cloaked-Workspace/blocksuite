@@ -6,6 +6,12 @@ first. The reasons and the files involved are in
 
 ## Unreleased
 
+## 0.27.0-cw.9
+
+- The plus button beside a block opens the same menu as `/`.
+- Applications can show the items of that menu in a menu of their own, for
+  example on a phone, and translate its texts or leave items out.
+
 ## 0.27.0-cw.8
 
 - Images in documents are loaded near the screen and released far from it, so

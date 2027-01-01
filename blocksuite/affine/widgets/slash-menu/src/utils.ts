@@ -3,6 +3,7 @@ import type {
   SlashMenuConfig,
   SlashMenuContext,
   SlashMenuItem,
+  SlashMenuItemTransform,
   SlashMenuSubMenu,
 } from './types';
 
@@ -67,6 +68,30 @@ export function buildSlashMenuItems(
       }
     });
   return result;
+}
+
+/**
+ * Applies the transform to built items, which are already in order: a
+ * translated group name does not move its group. The built-in name still finds
+ * an item that got another one.
+ */
+export function transformSlashMenuItems(
+  items: SlashMenuItem[],
+  transform: SlashMenuItemTransform
+): SlashMenuItem[] {
+  return items.flatMap(item => {
+    const changed = transform(item);
+    if (!changed) return [];
+    const result = { ...changed };
+    if (result.name !== item.name) {
+      result.searchAlias = [...(result.searchAlias ?? []), item.name];
+    }
+    if (isSubMenuItem(result)) {
+      result.subMenu = transformSlashMenuItems(result.subMenu, transform);
+      if (result.subMenu.length === 0) return [];
+    }
+    return [result];
+  });
 }
 
 export function mergeSlashMenuConfigs(
