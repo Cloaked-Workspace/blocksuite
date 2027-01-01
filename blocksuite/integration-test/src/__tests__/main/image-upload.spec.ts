@@ -118,6 +118,64 @@ afterEach(async () => {
   await cleanup();
 });
 
+describe('a long page of images on a server that has an address for them', () => {
+  const far = () => images().at(-1)!.id;
+  const placeholder = (id: string) =>
+    view(id).querySelector<HTMLElement>('.affine-image-placeholder');
+  let address: string;
+
+  beforeEach(async () => {
+    await setup('page');
+    const file = await pngFile();
+    address = URL.createObjectURL(file);
+    doc.blobSync.main.url = () => address;
+    for (let i = 0; i < 30; i++) {
+      blobs.set(`${i}`, file);
+      doc.addBlock(
+        'affine:image',
+        { sourceId: `${i}`, width: 400, height: 200 },
+        noteId
+      );
+    }
+    await showsImage(images()[0].id);
+  });
+
+  afterEach(() => {
+    delete doc.blobSync.main.url;
+    URL.revokeObjectURL(address);
+  });
+
+  test('fetches near the screen and releases far from it, at the same height', async () => {
+    expect(downloads).not.toContain('29');
+    expect(placeholder(far())!.getBoundingClientRect().height).toBe(200);
+    const height = document.documentElement.scrollHeight;
+
+    view(far()).scrollIntoView();
+    await showsImage(far());
+    await vi.waitFor(() => expect(placeholder(images()[0].id)).not.toBeNull());
+    expect(view(images()[0].id).querySelector('img')).toBeNull();
+    expect(document.documentElement.scrollHeight).toBe(height);
+
+    view(images()[0].id).scrollIntoView();
+    await showsImage(images()[0].id);
+  });
+
+  test('a print has all of them', async () => {
+    expect(view(far()).querySelector('img')).toBeNull();
+
+    window.dispatchEvent(new Event('beforeprint'));
+    for (const { id } of images()) {
+      expect(view(id).querySelectorAll('img').length).toBe(1);
+    }
+    await showsImage(far());
+    expect(placeholder(far())!.getBoundingClientRect().height).toBe(200);
+
+    window.dispatchEvent(new Event('afterprint'));
+    expect(view(far()).querySelector('img')).toBeNull();
+    await showsImage(images()[0].id);
+  });
+});
+
 describe('page', () => {
   beforeEach(() => setup('page'));
 

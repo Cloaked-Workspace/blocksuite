@@ -1575,6 +1575,7 @@ __metadata:
     "@types/lodash-es": "npm:^4.17.12"
     lit: "npm:^3.2.0"
     lodash-es: "npm:^4.17.23"
+    zod: "npm:^4.6.6"
   languageName: unknown
   linkType: soft
 
@@ -1832,6 +1833,7 @@ __metadata:
     "@types/lodash-es": "npm:^4.17.12"
     lit: "npm:^3.2.0"
     lodash-es: "npm:^4.17.23"
+    zod: "npm:^4.6.6"
   languageName: unknown
   linkType: soft
 

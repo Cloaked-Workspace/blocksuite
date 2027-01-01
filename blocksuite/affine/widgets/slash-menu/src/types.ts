@@ -46,6 +46,15 @@ export type SlashMenuSubMenu = SlashMenuItemBase & {
 
 export type SlashMenuItem = SlashMenuActionItem | SlashMenuSubMenu;
 
+/**
+ * Changes an item before it is shown, for example to translate its name, its
+ * description and the name of its group. The item is left out when this
+ * returns `null`. Items of sub menus are passed too.
+ */
+export type SlashMenuItemTransform = (
+  item: SlashMenuItem
+) => SlashMenuItem | null;
+
 export type SlashMenuConfig = {
   /**
    * The items in the slash menu. It can be generated dynamically with the context.

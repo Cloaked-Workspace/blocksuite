@@ -7,13 +7,13 @@ import {
   WidgetComponent,
 } from '@blocksuite/std';
 import { InlineEditor } from '@blocksuite/std/inline';
+import type { BlockModel } from '@blocksuite/store';
 import debounce from 'lodash-es/debounce';
 
 import { AFFINE_SLASH_MENU_TRIGGER_KEY } from './consts';
 import { SlashMenuExtension } from './extensions';
 import { SlashMenu } from './slash-menu-popover';
-import type { SlashMenuConfig, SlashMenuContext, SlashMenuItem } from './types';
-import { buildSlashMenuItems } from './utils';
+import type { SlashMenuContext, SlashMenuItem } from './types';
 let globalAbortController = new AbortController();
 
 function closeSlashMenu() {
@@ -23,16 +23,17 @@ function closeSlashMenu() {
 const showSlashMenu = debounce(
   ({
     context,
-    config,
     container = document.body,
     abortController = new AbortController(),
     configItemTransform,
+    trigger = AFFINE_SLASH_MENU_TRIGGER_KEY,
   }: {
     context: SlashMenuContext;
-    config: SlashMenuConfig;
     container?: HTMLElement;
     abortController?: AbortController;
     configItemTransform: (item: SlashMenuItem) => SlashMenuItem;
+    /** What was written to open the menu, and goes when an item is chosen. */
+    trigger?: string;
   }) => {
     globalAbortController = abortController;
     const disposables = new DisposableGroup();
@@ -45,11 +46,10 @@ const showSlashMenu = debounce(
     const slashMenu = new SlashMenu(inlineEditor, abortController);
     disposables.add(() => slashMenu.remove());
     slashMenu.context = context;
-    slashMenu.items = buildSlashMenuItems(
-      typeof config.items === 'function' ? config.items(context) : config.items,
-      context,
-      configItemTransform
-    );
+    slashMenu.trigger = trigger;
+    slashMenu.items = context.std
+      .get(SlashMenuExtension)
+      .getItems(context, configItemTransform);
 
     // FIXME(Flrande): It is not a best practice,
     // but merely a temporary measure for reusing previous components.
@@ -136,7 +136,6 @@ export class AffineSlashMenuWidget extends WidgetComponent {
           model,
           std: this.std,
         },
-        config: this.config,
         configItemTransform: this.configItemTransform,
       });
     });
@@ -183,6 +182,32 @@ export class AffineSlashMenuWidget extends WidgetComponent {
   // TODO(@L-Sun): Remove this when moving each config item to corresponding blocks
   // This is a temporary way for patching the slash menu config
   configItemTransform: (item: SlashMenuItem) => SlashMenuItem = item => item;
+
+  /**
+   * Puts the caret last in the block and opens the menu there, without a "/" in
+   * the text. What is written while it is open searches in it, as after a "/".
+   */
+  async openMenu(model: BlockModel): Promise<void> {
+    await this.host.updateComplete;
+    await this.std.view.getBlock(model.id)?.updateComplete;
+    const inlineEditor = getInlineEditorByModel(this.std, model);
+    if (!inlineEditor) return;
+
+    await inlineEditor.waitForUpdate();
+    if (!this.isConnected) return;
+
+    const context = { model, std: this.std };
+    const extension = this.std.get(SlashMenuExtension);
+    extension.placeCaret(model);
+    if (extension.isDisabled(context)) return;
+
+    closeSlashMenu();
+    showSlashMenu({
+      context,
+      configItemTransform: this.configItemTransform,
+      trigger: '',
+    });
+  }
 
   override connectedCallback() {
     super.connectedCallback();
