@@ -40,13 +40,13 @@ const sourceScope = '@blocksuite/';
 // reviewer can still verify the import mechanically and see exactly what the
 // fork changed on top of it.
 const upstreamSubtreeSha = '044535822a52dc3134ef70d994901828db35c1ac';
-const patchedSubtreeSha = 'ee7f951205ebc726912d14e183bc1333c5228158';
+const patchedSubtreeSha = '94f4059eea32da2ca782504410a30401da6a30c3';
 const distributionScope = '@cloaked-workspace/';
-const distributionVersion = '0.27.0-cw.9';
+const distributionVersion = '0.27.0-cw.10';
 const scopeStage = join(stageRoot, 'node_modules', '@cloaked-workspace');
 const artifactDir = resolve(
   process.env.BLOCKSUITE_ARTIFACT_DIR ??
-    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.9-artifacts')
+    join(tmpdir(), 'cloaked-workspace-blocksuite-0.27.0-cw.10-artifacts')
 );
 
 if (!isAbsolute(artifactDir) || relative(root, artifactDir).startsWith('..') === false) {
@@ -298,6 +298,7 @@ if (
 }
 let rewrittenExports = 0;
 let droppedStaleTypes = 0;
+let droppedDevDependencies = 0;
 let rewrittenPackageNames = 0;
 let rewrittenDependencySpecifiers = 0;
 for (const name of packageNames) {
@@ -335,6 +336,13 @@ for (const name of packageNames) {
   if (manifest.types && !existsSync(join(packageRoot, manifest.types))) {
     delete manifest.types;
     droppedStaleTypes += 1;
+  }
+  // The development dependencies are for building and testing here. A consumer
+  // that takes the packages by path (`file:`) installs them too, and then has
+  // vitest, vite and their advisories in its own lockfile.
+  if (manifest.devDependencies) {
+    delete manifest.devDependencies;
+    droppedDevDependencies += 1;
   }
   writeFileSync(path, `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -822,6 +830,7 @@ writeFileSync(
       rewrittenDeclarationSpecifiers,
       rewrittenExports,
       droppedStaleTypes,
+      droppedDevDependencies,
       accessorFilesDownleveled: accessorFiles,
       vanillaExtractFilesPrecompiled: cssFiles.length,
       packages: inventory,

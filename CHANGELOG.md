@@ -6,6 +6,13 @@ first. The reasons and the files involved are in
 
 ## Unreleased
 
+## 0.27.0-cw.10
+
+- Known security problems in minimatch, KaTeX and css-what are gone. An
+  application that loads KaTeX's stylesheet needs the one from KaTeX 0.18.
+- The packages no longer bring their development tools into the application
+  that installs them.
+
 ## 0.27.0-cw.9
 
 - The plus button beside a block opens the same menu as `/`.

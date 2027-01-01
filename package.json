@@ -36,5 +36,8 @@
     "typescript": "6.0.2",
     "vite": "^7.3.5",
     "vitest": "^4.1.10"
+  },
+  "resolutions": {
+    "micromark-extension-math/katex": "^0.18.2"
   }
 }

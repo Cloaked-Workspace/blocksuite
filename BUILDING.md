@@ -59,9 +59,9 @@ The builder:
 2. builds and packs the original `@blocksuite/*` workspaces;
 3. verifies the checked-in 70-package mapping and stages the CW dependency
    closure under `@cloaked-workspace/blocksuite-*`;
-4. assigns prerelease version `0.27.0-cw.9`;
+4. assigns prerelease version `0.27.0-cw.10`;
 5. rewrites only staged package metadata, internal compiled imports and
-   declaration imports;
+   declaration imports, and leaves `devDependencies` out of the metadata;
 6. rewrites exports to `dist`, verifies supported accessor syntax and compiles
    Vanilla Extract output;
 7. removes each package's `tsconfig.tsbuildinfo`, which is TypeScript's
@@ -102,7 +102,7 @@ document generated from the staged tree rather than from a manifest that could
 have been edited afterwards. `inventory.json` records its SHA-256 as
 `sbomSha256`.
 
-It carries 140 components. The 70 owned packages have concrete versions, SHA-256
+It carries 139 components. The 70 owned packages have concrete versions, SHA-256
 hashes of their archives, licences, their upstream names, and their published
 content digests. Their external requirements appear as components without a
 version, because nothing is installed at this point — what a range resolves to is
