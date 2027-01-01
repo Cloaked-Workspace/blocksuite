@@ -356,7 +356,7 @@ as below:
   in `snapshot.spec.ts` failed, because the environment does not let them fetch
   their files from `test.affineassets.com`.
 - After the last change to `affine/widgets/slash-menu/src/{widget,extensions}.ts`
-  only the TypeScript build and the 12 new tests were run again.
+  the unit tests were not run again. The integration tests were.
 - `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
 - In CW's own editor: the button, the search and a menu of the application's
   own, with a mouse and with emulated touch, also in a document of 400
