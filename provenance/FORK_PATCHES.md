@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`ee7f951205ebc726912d14e183bc1333c5228158`.
+`94f4059eea32da2ca782504410a30401da6a30c3`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twenty-three commits listed here.
+verify `04453582…` against upstream, then review the twenty-four commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -420,6 +420,21 @@ were English. The button beside a block only gave an empty line.
 
 The handle and the button show only in an application that says which mode it is
 in, through `DocModeProvider`.
+
+## `d7b25671d6eda65c63931768defb52f864ced15f` — move minimatch and KaTeX off their advisories
+
+minimatch 10 has no release that fixes GHSA-g3hv-75wg-m249 and
+GHSA-c859-jr93-m5j4, and KaTeX 0.16 none that fixes GHSA-238p-pmpm-9mq7.
+
+| File | Change |
+|---|---|
+| `framework/store/package.json` | `minimatch` 11. The flavours the store matches give the same answers on both versions |
+| `affine/{blocks,inlines}/latex/package.json`, `playground/package.json` | `katex` 0.18. Its CSS classes have a `katex-` prefix now, so a consumer must take KaTeX's stylesheet from the same version |
+| `affine/blocks/note/package.json`, `affine/fragments/outline/package.json` | `@vanilla-extract/css` is a development dependency. The built packages hold compiled styles and import nothing from it, but it brought `css-what` (GHSA-4x64-245j-54h4) |
+
+`micromark-extension-math` still asks for `katex ^0.16.0`. The root
+`package.json` has a resolution for it, which a consumer must repeat as an
+override of its own.
 
 ## Carried across the v0.27.4 import
 
