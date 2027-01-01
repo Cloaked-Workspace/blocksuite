@@ -10,13 +10,14 @@ import {
 } from '@blocksuite/affine-shared/services';
 import { IS_MOBILE } from '@blocksuite/global/env';
 import { BlockSelection } from '@blocksuite/std';
-import { computed } from '@preact/signals-core';
+import { computed, signal } from '@preact/signals-core';
 import { html } from 'lit';
 import { query } from 'lit/decorators.js';
 import { styleMap } from 'lit/directives/style-map.js';
 import { when } from 'lit/directives/when.js';
 
 import type { ImageBlockPageComponent } from './components/page-image-block';
+import { ImageLoader } from './image-loader';
 import {
   copyImageBlob,
   downloadImageBlob,
@@ -41,6 +42,13 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
     computed(() => this.model.props.sourceId$.value),
     'Image'
   );
+
+  /** The size of the picture itself, once it has been on screen. */
+  readonly naturalSize$ = signal<{ width: number; height: number } | null>(
+    null
+  );
+
+  private readonly _loader = new ImageLoader(this);
 
   get blobUrl() {
     return this.resourceController.blobUrl$.value;
@@ -72,6 +80,13 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
         .getOptional(BlockElementCommentManager)
         ?.isBlockCommentHighlighted(this.model) ?? false
     );
+  }
+
+  /** The size to keep for a picture that is not there at the moment. */
+  get reservedSize() {
+    const { width, height } = this.model.props;
+    if (width && height) return { width, height };
+    return this.naturalSize$.value;
   }
 
   private _handleClick(event: MouseEvent) {
@@ -121,9 +136,10 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
 
     this.disposables.add(
       this.model.props.sourceId$.subscribe(() => {
-        this.refreshData();
+        this._loader.sourceChanged();
       })
     );
+    this.disposables.add(this._loader.start());
     this.disposables.add(subscribeUpload(this));
   }
 
@@ -151,11 +167,17 @@ export class ImageBlockComponent extends CaptionedBlockComponent<ImageBlockModel
     });
 
     const resovledState = resolveImageState(this);
+    // A failed or unseen upload needs the card, which says so.
+    const showsPicture =
+      blobUrl ||
+      (this.model.props.sourceId$.value &&
+        !resovledState.error &&
+        this.reservedSize);
 
     return html`
       <div class="affine-image-container" style=${containerStyleMap}>
         ${when(
-          blobUrl,
+          showsPicture,
           () =>
             html`<affine-page-image
               .block=${this}

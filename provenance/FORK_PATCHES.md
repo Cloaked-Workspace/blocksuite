@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`824acae5bfaea7a788cf6168bb091e3747b6b6fe`.
+`fa2f6533e1c1c390e7c1a133aedbd42fd11d8e17`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twenty-one commits listed here.
+verify `04453582…` against upstream, then review the twenty-two commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -388,6 +388,19 @@ handle, the table controls and the link card answer to hovering.
 | `affine/blocks/paragraph/src/{paragraph-block,styles}.ts` | the rule for heading icons is in the shared styles, not in a style element for every paragraph |
 | `integration-test/src/__tests__/main/light-blocks.spec.ts` | the caret and the checkbox on a touch screen |
 
+## `d92ebc9f03291e9a00f3cd341e76acae09ec89e9` — fetch images near the screen, release them far from it
+
+Every image was fetched when the document opened and kept. A picture takes the
+memory of all its pixels, so a long document with photos was closed on a phone.
+
+| File | Change |
+|---|---|
+| `affine/blocks/image/src/image-loader.ts` | new: fetches within two screens, releases outside them, and puts every picture in place for a print. An upload that has not succeeded is never released |
+| `affine/blocks/image/src/image-block.ts` | uses it, and knows the size to keep while the picture is not there |
+| `affine/blocks/image/src/components/page-image-block.ts` | an empty box of the picture's proportions in its place; no `loading="lazy"`, since WebKit leaves such pictures out of a print |
+| `framework/sync/src/blob/{source,engine}.ts` | an optional `url` for a blob. Without it images behave as before, since a print does not wait for what a script fetches |
+| `integration-test/src/__tests__/main/image-upload.spec.ts` | fetching, releasing, the height and the print |
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -403,9 +416,9 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 ## Upstream status
 
 The first five patches, the embed-link patch, the two long-document patches, the
-image-upload patch, the integration-test patch, the three iPad patches
-and the five patches for documents of hundreds of pages are candidates to
-propose upstream, which would remove the need to carry them. Nothing has been
+image-upload patch, the integration-test patch, the three iPad patches, the five
+patches for documents of hundreds of pages and the one for their images are
+candidates to propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated
 security reports, so any submission must be authored and verified by a
 maintainer of this fork.

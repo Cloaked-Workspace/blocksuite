@@ -112,6 +112,10 @@ export class BlobEngine {
     return this.main.upload?.(key) ?? null;
   }
 
+  url(key: string) {
+    return this.main.url?.(key) ?? null;
+  }
+
   start() {
     if (this._abort) {
       return;

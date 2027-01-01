@@ -20,4 +20,10 @@ export interface BlobSource {
   blobState$?: (key: string) => Observable<BlobState> | null;
   // Re-upload to the server.
   upload?: (key: string) => Promise<boolean>;
+  /**
+   * An address the browser can show the blob from without `get`. With one,
+   * images are fetched near the screen and released far from it: a print can
+   * then wait for the rest, which it does not do for `get`.
+   */
+  url?: (key: string) => string;
 }

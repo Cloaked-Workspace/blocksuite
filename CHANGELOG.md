@@ -6,6 +6,12 @@ first. The reasons and the files involved are in
 
 ## Unreleased
 
+## 0.27.0-cw.8
+
+- Images in documents are loaded near the screen and released far from it, so
+  long documents with many pictures take less memory. The application's blob
+  source needs a `url` for this.
+
 ## 0.27.0-cw.7
 
 - The whiteboard and its mind map and template menus work with touch and Apple
