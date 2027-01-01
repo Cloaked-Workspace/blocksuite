@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`fa2f6533e1c1c390e7c1a133aedbd42fd11d8e17`.
+`ee7f951205ebc726912d14e183bc1333c5228158`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twenty-two commits listed here.
+verify `04453582…` against upstream, then review the twenty-three commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -401,6 +401,26 @@ memory of all its pixels, so a long document with photos was closed on a phone.
 | `framework/sync/src/blob/{source,engine}.ts` | an optional `url` for a blob. Without it images behave as before, since a print does not wait for what a script fetches |
 | `integration-test/src/__tests__/main/image-upload.spec.ts` | fetching, releasing, the height and the print |
 
+## `778471461b0eca02f321eb3f54718939b1110e0f` — open the slash menu from a button, and translate it
+
+Everything the menu offers could only be reached by writing "/", and its texts
+were English. The button beside a block only gave an empty line.
+
+| File | Change |
+|---|---|
+| `affine/widgets/slash-menu/src/widget.ts` | `openMenu` opens the menu at a block without a "/" in the text |
+| `affine/widgets/slash-menu/src/slash-menu-popover.ts` | takes away what was written to open the menu only if something was; Backspace closes a menu that has no "/" instead of taking the line; names with characters that mean something in CSS |
+| `affine/widgets/slash-menu/src/extensions.ts` | `getItems`, `isDisabled`, `placeCaret` and `run` on `SlashMenuExtension`, for a menu of the application's own. `run` is synchronous when the block is on the page, so that a press still opens a file picker, and mounts a light block |
+| `affine/widgets/slash-menu/src/{types,utils,view,index}.ts` | `transformItem`, an option that changes an item or leaves it out. The groups keep their order and the built-in names still find the items |
+| `affine/widgets/drag-handle/src/drag-handle.ts` | the button opens the menu in the next line, or in the hovered block when that is empty |
+| `affine/widgets/drag-handle/src/{config,view}.ts`, `components/add-block-widget.ts` | `addBlockLabel`, an option with the button's name |
+| `affine/widgets/drag-handle/src/watchers/pointer-event-watcher.ts` | the button is there at the first block the pointer comes to, and neither it nor the handle follows a finger that scrolls a page |
+| `affine/widgets/{slash-menu,drag-handle}/package.json` | `zod`, which checks the options |
+| `integration-test/src/__tests__/main/slash-menu.spec.ts` | the button, the texts and `run` |
+
+The handle and the button show only in an application that says which mode it is
+in, through `DocModeProvider`.
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -417,8 +437,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 The first five patches, the embed-link patch, the two long-document patches, the
 image-upload patch, the integration-test patch, the three iPad patches, the five
-patches for documents of hundreds of pages and the one for their images are
-candidates to propose upstream, which would remove the need to carry them. Nothing has been
+patches for documents of hundreds of pages, the one for their images and the one
+for the slash menu are candidates to propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated
 security reports, so any submission must be authored and verified by a
 maintainer of this fork.
