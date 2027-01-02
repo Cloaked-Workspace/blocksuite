@@ -12,7 +12,7 @@ import {
   rotatePoints,
 } from '@blocksuite/global/gfx';
 import type { Constructor } from '@blocksuite/global/utils';
-import { BlockModel } from '@blocksuite/store';
+import { BlockModel, type Store } from '@blocksuite/store';
 
 import {
   isLockedByAncestorImpl,
@@ -25,6 +25,12 @@ import type { EditorHost } from '../../view/index.js';
 import type { GfxCompatibleInterface, PointTestOptions } from './base.js';
 import type { GfxGroupModel } from './model.js';
 import type { SurfaceBlockModel } from './surface/surface-model.js';
+
+/**
+ * The surface last found in a store. `surface` is read for every comparison
+ * when the layers are sorted, and finding it goes through all blocks.
+ */
+const surfaceOfStore = new WeakMap<Store, SurfaceBlockModel>();
 
 /**
  * The props that a graphics block model should have.
@@ -176,9 +182,15 @@ export class GfxBlockElementModel<
   }
 
   get surface(): SurfaceBlockModel | null {
+    const known = surfaceOfStore.get(this.store);
+    if (known && this.store.getBlock(known.id)?.model === known) return known;
+
     const result = this.store.getBlocksByFlavour('affine:surface');
     if (result.length === 0) return null;
-    return result[0].model as SurfaceBlockModel;
+
+    const surface = result[0].model as SurfaceBlockModel;
+    surfaceOfStore.set(this.store, surface);
+    return surface;
   }
 
   get w() {
