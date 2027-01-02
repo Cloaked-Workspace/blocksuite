@@ -4,7 +4,7 @@ import type { FrameBlockModel } from '@blocksuite/affine/model';
 import type { AffineFrameTitleWidget } from '@blocksuite/affine/widgets/frame-title';
 import { assertType } from '@blocksuite/global/utils';
 import { Text } from '@blocksuite/store';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 
 import { wait } from '../utils/common.js';
 import { getDocRootBlock } from '../utils/edgeless.js';
@@ -129,5 +129,33 @@ describe('frame', () => {
     expect(frames[0].descendantElements).toHaveLength(2);
     expect(frames[1].descendantElements).toHaveLength(1);
     expect(frames[2].descendantElements).toHaveLength(0);
+  });
+
+  test('a frame finds its surface without going through all blocks again', () => {
+    const { doc, surface } = service;
+    const id = doc.addBlock('affine:frame', {}, surface.id);
+    const frame = doc.getBlock(id)?.model as FrameBlockModel;
+
+    expect(frame.surface).toBe(surface);
+    const search = vi.spyOn(doc, 'getBlocksByFlavour');
+    expect(frame.surface).toBe(surface);
+    expect(search).not.toHaveBeenCalled();
+    search.mockRestore();
+  });
+
+  test('a frame does not hold on to a surface that is gone', () => {
+    const { doc, surface } = service;
+    const id = doc.addBlock('affine:frame', {}, surface.id);
+    const frame = doc.getBlock(id)?.model as FrameBlockModel;
+    expect(frame.surface).toBe(surface);
+
+    const getBlock = vi
+      .spyOn(doc, 'getBlock')
+      .mockImplementation(() => undefined);
+    const search = vi.spyOn(doc, 'getBlocksByFlavour').mockReturnValue([]);
+    expect(frame.surface).toBeNull();
+    getBlock.mockRestore();
+    search.mockRestore();
+    expect(frame.surface).toBe(surface);
   });
 });

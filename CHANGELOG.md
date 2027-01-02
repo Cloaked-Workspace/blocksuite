@@ -6,6 +6,12 @@ first. The reasons and the files involved are in
 
 ## Unreleased
 
+## 0.27.0-cw.11
+
+- Adding and moving things is faster on a whiteboard with much on it.
+- Applications can copy a frame with everything in it, and decide for themselves
+  how a whiteboard block is selected, dragged and resized.
+
 ## 0.27.0-cw.10
 
 - Known security problems in minimatch, KaTeX and css-what are gone. An

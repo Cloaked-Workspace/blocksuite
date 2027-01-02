@@ -47,9 +47,9 @@ commit `b4c8548c09da21b2898443559a5b846f0ccf5dd8`. It replaced the first import,
 `00576e1e7842fb63095cdc5d7a236321957b550c` (tree `d0e6e70b…`), which `v0.27.4`
 descends from by 49 commits.
 
-The imported tree is no longer what gets built. A hundred and sixty-two files carry fork patches,
+The imported tree is no longer what gets built. A hundred and sixty-six files carry fork patches,
 recorded in `provenance/FORK_PATCHES.md`, producing built tree
-`94f4059eea32da2ca782504410a30401da6a30c3`. Three bound the polynomial regular
+`e80c2db3dfeb5fa51b881ecba794c64a50fb4dcc`. Three bound the polynomial regular
 expressions CodeQL reported; four align the console whitelists that made the
 imported vitest configurations fail on CI; two remove the React icon re-export
 that made `react` a hard requirement for every consumer; one pins the
@@ -66,12 +66,14 @@ iPad Safari, two of them new unit tests; fifty-seven make documents of hundreds
 of pages usable, fifty-three of them for the first time; six fetch images near the
 screen and release them far from it, three of them for the first time; fifteen open the
 slash menu from a button and let its texts be translated, all for the first time; six
-package manifests move minimatch, KaTeX and vanilla-extract, two of them for the first time. The first four were carried onto
+package manifests move minimatch, KaTeX and vanilla-extract, two of them for the first time; four make
+whiteboards with many blocks faster and export what an editor of slides needs, all
+for the first time. The first four were carried onto
 `v0.27.4` without conflict, and the iPad patches were merged onto it without
 conflict.
 
 Mechanical review is therefore two steps rather than one: verify `04453582…`
-against upstream, then review those twenty-four commits. `scripts/build-cw-packages.mjs`
+against upstream, then review those twenty-five commits. `scripts/build-cw-packages.mjs`
 refuses to build any other tree, and `inventory.json` records both SHAs.
 
 ## Package transformation proof
@@ -229,18 +231,24 @@ SHA-256 `75be069d5b467a9c24010b3b033945876fc532f299d112689207277f88893a9e`, for
 `0.27.0-cw.8`: the patch for the images of long documents plus the version. It
 was built the same way, in the same environment.
 
-The digest before the current one was
+The digest before that was
 `62e383e540a46d998d05a8c867eee3af609bab11044486f64f02c940d6e0dc3b`, with SBOM
 SHA-256 `1bfe69d24308abe57418a3bb641ce559e6c950ba289107a1b06e93433d1a57c3`, for
 `0.27.0-cw.9`: the patch for the slash menu plus the version. It was built the
 same way, in the same environment (2027-01-01).
 
-The current digest is
+The digest before the current one was
 `8d7c51bde39bd39b5d805f8d9a658158e13ac98dd5140d2c317cba9dec78701e`, with SBOM
 SHA-256 `7771118d8b79038d4535022a8e4c2ae940595c6d035c7fe00d95612be6c647e1`, for
 `0.27.0-cw.10`: the patch for the dependencies, metadata without
 `devDependencies`, and the version. It was built the same way, in the same
 environment (2027-01-01).
+
+The current digest is
+`1e6cdaa21664193df3f86b691f52c8b8cd80ac8738329d1a3702569dd87d3218`, with SBOM
+SHA-256 `606b2112f131834ee1e093431e3fc61b252b50bf4c8f414d24ee9f21c8963cd7`, for
+`0.27.0-cw.11`: the patch for a block's surface plus the version. It was built the
+same way, in the same environment (2027-01-02).
 
 Two build inputs moved with the import. `v0.27.4` relies on TypeScript 6's DOM
 types for `window.scheduler` and names an `assets` types package, so the
@@ -355,6 +363,16 @@ No package in the 70-package graph was unreproducible from the tag;
 original scope. It is consumed from upstream and is not renamed or republished.
 
 ## Local verification
+
+Re-run on 2027-01-02 for a block's surface (`0.27.0-cw.11`), in the same
+environment as below:
+
+- TypeScript build, Node/happy-dom unit tests and Chromium unit tests: PASS.
+- Integration tests in Chromium: 172 of 176, 2 of them new, 2 skipped. The two
+  in `snapshot.spec.ts` failed, because the environment does not let them fetch
+  their files from `test.affineassets.com`.
+- `yarn verify:consumer` and `yarn verify:consumer:app`: PASS.
+- Not run: `scripts/verify-cw-app.mjs`, Firefox and WebKit.
 
 Re-run on 2027-01-01 for the dependencies (`0.27.0-cw.10`), in the same
 environment as below:
