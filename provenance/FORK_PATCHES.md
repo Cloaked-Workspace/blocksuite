@@ -4,10 +4,10 @@ The `blocksuite/` tree was imported unchanged from AFFiNE commit
 `b4c8548c09da21b2898443559a5b846f0ccf5dd8` (tag `v0.27.4`), subtree SHA
 `044535822a52dc3134ef70d994901828db35c1ac`. The patches below are applied on
 top of that import, so the built tree is
-`94f4059eea32da2ca782504410a30401da6a30c3`.
+`e80c2db3dfeb5fa51b881ecba794c64a50fb4dcc`.
 
 Reviewing the import mechanically therefore takes two steps rather than one:
-verify `04453582…` against upstream, then review the twenty-four commits listed here.
+verify `04453582…` against upstream, then review the twenty-five commits listed here.
 Nothing else in `blocksuite/` deviates.
 
 `scripts/build-cw-packages.mjs` refuses to build unless the tree matches the
@@ -436,6 +436,20 @@ GHSA-c859-jr93-m5j4, and KaTeX 0.16 none that fixes GHSA-238p-pmpm-9mq7.
 `package.json` has a resolution for it, which a consumer must repeat as an
 override of its own.
 
+## `3fd24586cd1e7182afad8dd4e70537e97dc29f79` — find a block's surface once
+
+`GfxBlockElementModel.surface` searched all blocks of the document. The layer
+manager asks for it in every comparison when it sorts, so a presentation got
+slower with each slide. Adding a tenth slide went from 689 ms to 184 ms in
+headless Chromium, and a deck of forty slides became possible to measure.
+
+| File | Change |
+|---|---|
+| `framework/std/src/gfx/model/gfx-block-model.ts` | the surface is kept per store, and searched for again when the store no longer holds it |
+| `framework/std/src/gfx/index.ts` | exports `GfxViewInteractionIdentifier`, with which an application overrides how a block is selected, dragged and resized |
+| `affine/blocks/root/src/edgeless/index.ts` | exports `getSortedCloneElements` and `prepareCloneData`, with which an application copies a frame and what is in it |
+| `integration-test/src/__tests__/edgeless/frame.spec.ts` | the surface is found without a new search, and a surface that is gone is not held on to |
+
 ## Carried across the v0.27.4 import
 
 The first four patches were made against the earlier import of AFFiNE
@@ -452,8 +466,8 @@ so `git diff origin/main <merge> -- blocksuite` reviews them on the new import.
 
 The first five patches, the embed-link patch, the two long-document patches, the
 image-upload patch, the integration-test patch, the three iPad patches, the five
-patches for documents of hundreds of pages, the one for their images and the one
-for the slash menu are candidates to propose upstream, which would remove the need to carry them. Nothing has been
+patches for documents of hundreds of pages, the one for their images, the one
+for the slash menu and the one for a block's surface are candidates to propose upstream, which would remove the need to carry them. Nothing has been
 submitted. AFFiNE's `SECURITY.md` declines AI-generated
 security reports, so any submission must be authored and verified by a
 maintainer of this fork.
